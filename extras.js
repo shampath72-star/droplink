@@ -1,14 +1,35 @@
 /* DropLink extras: data folder (streamed saves), speed/ETA, cancel, clipboard history, paste-to-send, voice notes, share target, PIN lock, light theme */
 (function(G){
-const LS=G.localStorage||{getItem(){return null},setItem(){}},J=(k,d)=>{try{return JSON.parse(LS.getItem(k))||d}catch{return d}};
+const ST=G.localStorage||{getItem(){return null},setItem(){}},J=(k,d)=>{try{return JSON.parse(ST.getItem(k))||d}catch{return d}};
 const DLX=G.DLX={out:{},dir:null,dirName:'',clips:J('dlx_clips',[])};
 const fm=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(2)+' GB';
 DLX.dur=s=>{s=Math.max(0,Math.round(s));return s>=3600?Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m':s>=60?Math.floor(s/60)+'m '+s%60+'s':s+'s'};
 DLX.eta=(done,size,t0,now=Date.now())=>{const el=Math.max(.2,(now-t0)/1000),sp=done/el;return fm(Math.round(sp))+'/s'+(size>done&&sp>0?' · '+DLX.dur((size-done)/sp)+' left':'')};
 DLX.safe=n=>String(n).replace(/[\\/:*?"<>|]/g,'_').slice(0,180)||'file';
-DLX.addClip=t=>{if(!t)return;t=String(t).slice(0,20000);const o=DLX.clips.find(c=>c.t===t),pin=o&&o.pin;DLX.clips=DLX.clips.filter(c=>c.t!==t);DLX.clips.unshift({t,pin:!!pin,ts:Date.now()});let n=0;DLX.clips=DLX.clips.filter(c=>c.pin||++n<=20);LS.setItem('dlx_clips',JSON.stringify(DLX.clips))};
-DLX.pin=t=>{const c=DLX.clips.find(x=>x.t===t);if(c){c.pin=!c.pin;LS.setItem('dlx_clips',JSON.stringify(DLX.clips))}};
+DLX.addClip=t=>{if(!t)return;t=String(t).slice(0,20000);const o=DLX.clips.find(c=>c.t===t),pin=o&&o.pin;DLX.clips=DLX.clips.filter(c=>c.t!==t);DLX.clips.unshift({t,pin:!!pin,ts:Date.now()});let n=0;DLX.clips=DLX.clips.filter(c=>c.pin||++n<=20);ST.setItem('dlx_clips',JSON.stringify(DLX.clips))};
+DLX.pin=t=>{const c=DLX.clips.find(x=>x.t===t);if(c){c.pin=!c.pin;ST.setItem('dlx_clips',JSON.stringify(DLX.clips))}};
 DLX.hash=async p=>[...new Uint8Array(await G.crypto.subtle.digest('SHA-256',new TextEncoder().encode('dl:'+p)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+
+/* ---- multi-device (PC host keeps several phones connected; one is active) ---- */
+DLX.did=ST.getItem('dlx_did')||(()=>{const d=Math.random().toString(36).slice(2,12);ST.setItem('dlx_did',d);return d})();
+DLX.conns=new Map();DLX.known=J('dlx_known',{});DLX.rev=J('dlx_rev',[]);
+const sv=()=>{ST.setItem('dlx_known',JSON.stringify(DLX.known));ST.setItem('dlx_rev',JSON.stringify(DLX.rev))};
+const nm=c=>c.dn||'Device',sw=c=>{conn=c;if(typeof peerName!=='undefined')peerName=nm(c);typeof paintStat==='function'&&paintStat()};
+DLX.revoked=d=>DLX.rev.some(r=>r.did===d);
+DLX.reg=c=>{const o=DLX.conns.get(c.did);if(o&&o!==c&&o!==conn){try{o.close()}catch{}}DLX.conns.set(c.did,c);c.rx=Date.now();DLX.known[c.did]={n:c.dn,ts:Date.now()};sv()};
+DLX.keep=(o,c)=>{const k=!!(o&&o.open&&o.did&&c.did&&o.did!==c.did);if(k)o.rx=Date.now();if(typeof peerName!=='undefined'&&c.dn)peerName=c.dn;return k};
+DLX.gone=c=>{if(DLX.conns.get(c.did)===c)DLX.conns.delete(c.did)};
+DLX.fallback=c=>{DLX.gone(c);const x=[...DLX.conns.values()].find(y=>y!==c&&y.open&&y.ok);if(!x)return false;sw(x);onUp(true);typeof toast==='function'&&toast('Switched to '+nm(x));return true};
+DLX.bg=(c,m)=>{if(typeof role==='undefined'||role!=='host'||!c.ok||c===conn||!m)return false;c.rx=Date.now();
+  if(m.t==='ping'){try{c.send({t:'pong',n:m.n})}catch{}return true}
+  if(m.t==='hello'){c.dn=m.name||c.dn;if(DLX.known[c.did])DLX.known[c.did].n=c.dn;sv();return true}
+  if(['chat','fstart','clip','alarm'].includes(m.t)){promote(c);sw(c);typeof toast==='function'&&toast('Switched to '+nm(c));onData(m)}
+  return true};
+DLX.switchTo=d=>{const c=DLX.conns.get(d);if(c&&c.open&&c!==conn){promote(c);sw(c)}};
+DLX.revoke=d=>{if(!DLX.revoked(d))DLX.rev.push({did:d,n:(DLX.known[d]||{}).n||'Device'});delete DLX.known[d];sv();const c=DLX.conns.get(d);if(c){try{c.send({t:'deny'})}catch{}setTimeout(()=>{try{c.close()}catch{}},200)}};
+DLX.allow=d=>{DLX.rev=DLX.rev.filter(r=>r.did!==d);sv()};
+DLX.reset=()=>{DLX.conns.forEach(c=>{try{c.send({t:'deny'});setTimeout(()=>c.close(),200)}catch{}});key=rid(16);LS.set('dl_key',key);DLX.known={};sv();typeof showQR==='function'&&showQR()};
+setInterval(()=>{DLX.conns.forEach(c=>{if(c===conn)return;if(!c.open||Date.now()-(c.rx||0)>25000){DLX.gone(c);try{c.close()}catch{}return}try{c.send({t:'ping',n:Date.now()})}catch{}})},2500);
 if(typeof document==='undefined'||!document.body)return;
 const $=s=>document.querySelector(s),tt=m=>typeof toast==='function'&&toast(m);
 /* ---- storage folder: OPFS by default, a real PC folder when chosen ---- */
@@ -41,16 +62,25 @@ const q=new URLSearchParams(location.search),sh=[q.get('title'),q.get('text'),q.
 if(sh){let n=0;const iv=setInterval(()=>{if(typeof conn!=='undefined'&&conn&&conn.open){clearInterval(iv);sendChat(sh);history.replaceState(null,'',location.pathname)}else if(++n>40){clearInterval(iv);const c=$('#cin');c&&(c.value=sh);history.replaceState(null,'',location.pathname)}},500)}
 /* ---- light theme ---- */
 const st=document.createElement('style');st.textContent='html.dlx-light body{--bg:#f3f4ff;--fg:#14163a;--mut:#555a85;--s1:#ffffffaa;--s2:#0000001a;--ln:#0000001f;--pop:#fff;--hdr:#ffffffd9;--link:#4338ca}html.dlx-light #aurora i{opacity:.18}.dlxm{position:fixed;inset:0;z-index:30;background:#0008;display:flex;align-items:center;justify-content:center;padding:14px}.dlxm .card{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:var(--pop)}.dlxm h3{margin:14px 0 6px;font-size:1rem}.dlxc{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--ln)}.dlxc span{flex:1;word-break:break-word;font-size:.88rem;max-height:3.2em;overflow:hidden}.dlxc button{padding:4px 9px;font-size:.78rem}#dlxLock{position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}';document.head.appendChild(st);
-const setLight=on=>{document.documentElement.classList.toggle('dlx-light',on);LS.setItem('dlx_light',on?'1':'0')};setLight(LS.getItem('dlx_light')==='1');
+const setLight=on=>{document.documentElement.classList.toggle('dlx-light',on);ST.setItem('dlx_light',on?'1':'0')};setLight(ST.getItem('dlx_light')==='1');
 /* ---- PIN lock ---- */
-function lock(){if(!LS.getItem('dlx_pin')||$('#dlxLock'))return;const d=document.createElement('div');d.id='dlxLock';d.innerHTML='<div style="font-size:3rem">🔒</div><div>Enter PIN</div><input type="password" inputmode="numeric" id="dlxp" style="max-width:200px;text-align:center" autocomplete="off"><div class="mut" id="dlxe"></div>';document.body.appendChild(d);const i=$('#dlxp');i.focus();i.oninput=async()=>{if(await DLX.hash(i.value)===LS.getItem('dlx_pin'))d.remove();else if(i.value.length>=8){$('#dlxe').textContent='Wrong PIN';i.value=''}}}
+function lock(){if(!ST.getItem('dlx_pin')||$('#dlxLock'))return;const d=document.createElement('div');d.id='dlxLock';d.innerHTML='<div style="font-size:3rem">🔒</div><div>Enter PIN</div><input type="password" inputmode="numeric" id="dlxp" style="max-width:200px;text-align:center" autocomplete="off"><div class="mut" id="dlxe"></div>';document.body.appendChild(d);const i=$('#dlxp');i.focus();i.oninput=async()=>{if(await DLX.hash(i.value)===ST.getItem('dlx_pin'))d.remove();else if(i.value.length>=8){$('#dlxe').textContent='Wrong PIN';i.value=''}}}
 let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>60000)lock()});lock();
 /* ---- "More" panel ---- */
 const fb=document.createElement('button');fb.textContent='🧩';fb.title='Clipboard, storage, security';fb.style.cssText='position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:14;width:44px;height:44px;padding:0;border-radius:50%;font-size:1.15rem';document.body.appendChild(fb);
 const pn=document.createElement('div');pn.className='dlxm';pn.style.display='none';pn.innerHTML='<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 style="margin:0;font-size:1.2rem">🧩 More</h2><button id="dlxX">Done</button></div><div id="dlxb"></div></div>';document.body.appendChild(pn);
 $('#dlxX').onclick=()=>pn.style.display='none';pn.onclick=e=>{if(e.target===pn)pn.style.display='none'};fb.onclick=()=>{pn.style.display='flex';paint()};
 async function paint(){const b=$('#dlxb');if(!b)return;
-  b.innerHTML='<h3>📂 Data folder</h3><div class="mut" id="dlxd"></div><div class="row" style="margin-top:6px"><button class="sec" id="dlxP">Choose folder on this device</button><button class="sec hidden" id="dlxR">Reconnect folder</button></div><div id="dlxf" style="margin-top:6px"></div><h3>📋 Clipboard history</h3><input type="text" id="dlxs" placeholder="Search clips"><div id="dlxl"></div><h3>🎨 Look &amp; security</h3><div class="row"><button class="sec" id="dlxT">Toggle light / dark</button><button class="sec" id="dlxK">Set / change PIN</button><button class="sec" id="dlxN">Remove PIN</button></div>';
+  b.innerHTML='<h3>📱 Devices</h3><div id="dlxv"></div><h3>📂 Data folder</h3><div class="mut" id="dlxd"></div><div class="row" style="margin-top:6px"><button class="sec" id="dlxP">Choose folder on this device</button><button class="sec hidden" id="dlxR">Reconnect folder</button></div><div id="dlxf" style="margin-top:6px"></div><h3>📋 Clipboard history</h3><input type="text" id="dlxs" placeholder="Search clips"><div id="dlxl"></div><h3>🎨 Look &amp; security</h3><div class="row"><button class="sec" id="dlxT">Toggle light / dark</button><button class="sec" id="dlxK">Set / change PIN</button><button class="sec" id="dlxN">Remove PIN</button></div>';
+
+  const dv=$('#dlxv');if(typeof role!=='undefined'&&role==='host'){const ids=new Set([...Object.keys(DLX.known),...DLX.conns.keys()]);
+    const row=(n,st,btns)=>{const r=document.createElement('div');r.className='dlxc';const s=document.createElement('span');s.textContent=n+' · '+st;r.appendChild(s);btns.forEach(([l,f])=>{const b=document.createElement('button');b.className='sec';b.textContent=l;b.onclick=()=>{f();setTimeout(paint,300)};r.appendChild(b)});dv.appendChild(r)};
+    ids.forEach(d=>{const c=DLX.conns.get(d),on=c&&c.open,nme=(DLX.known[d]||{}).n||(c&&nm(c))||'Device';row('● '.replace('●',on?'🟢':'⚪')+nme,on?(c===conn?'active':'connected'):'offline',[...(on&&c!==conn?[['Switch',()=>DLX.switchTo(d)]]:[]),['Revoke',()=>DLX.revoke(d)]])});
+    if(!ids.size)dv.innerHTML='<div class="mut">No devices yet.</div>';
+    DLX.rev.forEach(r=>row('🚫 '+r.n,'revoked',[['Allow again',()=>DLX.allow(r.did)]]));
+    const ar=document.createElement('div');ar.className='row';ar.style.marginTop='6px';const add=document.createElement('button');add.className='sec';add.textContent='➕ Add device (show QR)';add.onclick=()=>{pn.style.display='none';const q=$('#bQR');q&&q.click()};const rs=document.createElement('button');rs.className='sec';rs.textContent='🔑 New pairing code';rs.onclick=()=>{if(confirm('This disconnects every device. They must scan the new QR code to pair again. Continue?')){DLX.reset();paint()}};ar.append(add,rs);dv.appendChild(ar);
+    const n=document.createElement('div');n.className='mut';n.style.marginTop='4px';n.textContent='Messages and files go to the active device. A standby device that sends you a message becomes active automatically.';dv.appendChild(n)}
+  else dv.innerHTML='<div class="mut">This device connects to your PC. Manage all devices from the PC version.</div>';
   $('#dlxd').textContent='Received files and voice notes are saved to: '+(DLX.dirName||'nowhere (storage unavailable)')+(G.showDirectoryPicker?'':'. Phones keep this in private app storage; use Save to export a file.');
   $('#dlxP').onclick=DLX.pick;if(!G.showDirectoryPicker)$('#dlxP').classList.add('hidden');
   try{const h=await idb('get','dir');if(h&&!DLX.dirName.startsWith(h.name)){$('#dlxR').classList.remove('hidden');$('#dlxR').onclick=DLX.regrant}}catch{}
@@ -58,7 +88,7 @@ async function paint(){const b=$('#dlxb');if(!b)return;
   const lst=()=>{const k=$('#dlxs').value.toLowerCase(),l=$('#dlxl');l.innerHTML='';const cs=DLX.clips.filter(c=>c.t.toLowerCase().includes(k)).sort((a,b)=>b.pin-a.pin);if(!cs.length)l.innerHTML='<div class="mut">Nothing here yet. Clips you send or receive show up here.</div>';cs.forEach(c=>{const r=document.createElement('div');r.className='dlxc';const s=document.createElement('span');s.textContent=c.t;const cp=document.createElement('button');cp.className='sec';cp.textContent='Copy';cp.onclick=()=>{navigator.clipboard.writeText(c.t);tt('Copied')};const p=document.createElement('button');p.className='sec';p.textContent=c.pin?'📌':'Pin';p.onclick=()=>{DLX.pin(c.t);lst()};r.append(s,cp,p);l.appendChild(r)})};
   $('#dlxs').oninput=lst;lst();
   $('#dlxT').onclick=()=>setLight(!document.documentElement.classList.contains('dlx-light'));
-  $('#dlxK').onclick=async()=>{const p=prompt('New PIN (4-8 digits)');if(p&&/^\d{4,8}$/.test(p)){LS.setItem('dlx_pin',await DLX.hash(p));tt('PIN set')}else if(p)tt('Use 4 to 8 digits')};
-  $('#dlxN').onclick=()=>{LS.setItem('dlx_pin','');tt('PIN removed')}}
+  $('#dlxK').onclick=async()=>{const p=prompt('New PIN (4-8 digits)');if(p&&/^\d{4,8}$/.test(p)){ST.setItem('dlx_pin',await DLX.hash(p));tt('PIN set')}else if(p)tt('Use 4 to 8 digits')};
+  $('#dlxN').onclick=()=>{ST.setItem('dlx_pin','');tt('PIN removed')}}
 initDir();
 })(typeof window!=='undefined'?window:globalThis);

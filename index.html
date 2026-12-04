@@ -177,6 +177,7 @@ body:not([data-s=on]) .needs{opacity:.35;pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
 .rq{border-left:3px solid var(--a3);padding:2px 8px;margin-bottom:4px;opacity:.8;font-size:.8rem}.tk{font-style:normal;margin-left:4px}.tk.s{color:var(--a3)}#typing,#rpl{font-size:.75rem;opacity:.8;min-height:1rem;padding:0 6px}#rpl{display:flex;justify-content:space-between}#ov{width:100%;margin:8px 0}
 </style>
+<link rel="stylesheet" href="ui.css">
 </head>
 <body data-s="off" data-role="">
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--l1)"/><stop offset="1" style="stop-color:var(--l2)"/></linearGradient></defs></svg>
@@ -484,16 +485,16 @@ addEventListener('pagehide',e=>{if(!e.persisted)try{peer&&peer.destroy()}catch{}
 setInterval(()=>{if(!role||(conn&&conn.open))return;if(role==='guest'&&!denied)tick();else if(role==='host'&&peer&&peer.disconnected)reco()},6000);
 
 // shared connection logic
-function promote(c){const o=conn;conn=c;pend=null;tries=0;lastRx=Date.now();clearTimeout(retryT);if(o&&o!==c){try{o.close()}catch{}}onUp(!!o)}
+function promote(c){const o=conn;conn=c;pend=null;tries=0;lastRx=Date.now();clearTimeout(retryT);if(o&&o!==c&&!(window.DLX&&DLX.keep(o,c))){try{o.close()}catch{}}onUp(!!o)}
 function setup(c){
   c.on('open',()=>{if(role==='guest'||c.ok)promote(c);else setTimeout(()=>{if(!c.ok){try{c.close()}catch{}}},6000)});
   c.on('data',m=>{
     if(role==='host'&&!c.ok){
-      if(m&&m.t==='hello'&&key&&m.key===key){c.ok=1;promote(c);lastRx=Date.now();onData(m)}
+      if(m&&m.t==='hello'&&key&&m.key===key&&!(window.DLX&&DLX.revoked(m.did||m.pid))){c.ok=1;c.did=m.did||m.pid;c.dn=m.name;window.DLX&&DLX.reg(c);promote(c);lastRx=Date.now();onData(m)}
       else{try{c.send({t:'deny'})}catch{}setTimeout(()=>{try{c.close()}catch{}},250)}
       return}
-    lastRx=Date.now();onData(m)});
-  c.on('close',()=>{if(conn===c){conn=null;onDown()}});
+    if(window.DLX&&DLX.bg(c,m))return;lastRx=Date.now();onData(m)});
+  c.on('close',()=>{if(conn===c){conn=null;if(window.DLX&&DLX.fallback(c))return;onDown()}else if(window.DLX)DLX.gone(c)});
   c.on('error',()=>{});
 }
 setInterval(()=>{if(!conn||!conn.open)return;
@@ -511,7 +512,7 @@ function onUp(rep){
   const first=!LS.get('dl_paired');
   show('app');stopScan();LS.set('dl_paired','1');setPresence('on');
   if(!rep){notify(N()+' is online',role==='host'?'Your phone is connected':'Connected to your PC');if(first)celebrate()}
-  send({t:'hello',pid:peer&&peer.id,name:devName(),key:role==='guest'?key:undefined},1);
+  send({t:'hello',pid:peer&&peer.id,name:devName(),key:role==='guest'?key:undefined,did:window.DLX&&DLX.did},1);
   outbox.splice(0).forEach(o=>{send({t:'chat',text:o.rec.t,ts:o.rec.ts,id:o.rec.id,re:o.rec.re},1);o.rec.q=0;o.el.classList.remove('q');paintTick(o.rec,o.el)});saveChat();
   startSensors();sendStatus(1);setTimeout(linkProbe,1500);
 }
