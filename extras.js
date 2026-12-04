@@ -1,0 +1,64 @@
+/* DropLink extras: data folder (streamed saves), speed/ETA, cancel, clipboard history, paste-to-send, voice notes, share target, PIN lock, light theme */
+(function(G){
+const LS=G.localStorage||{getItem(){return null},setItem(){}},J=(k,d)=>{try{return JSON.parse(LS.getItem(k))||d}catch{return d}};
+const DLX=G.DLX={out:{},dir:null,dirName:'',clips:J('dlx_clips',[])};
+const fm=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(2)+' GB';
+DLX.dur=s=>{s=Math.max(0,Math.round(s));return s>=3600?Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m':s>=60?Math.floor(s/60)+'m '+s%60+'s':s+'s'};
+DLX.eta=(done,size,t0,now=Date.now())=>{const el=Math.max(.2,(now-t0)/1000),sp=done/el;return fm(Math.round(sp))+'/s'+(size>done&&sp>0?' · '+DLX.dur((size-done)/sp)+' left':'')};
+DLX.safe=n=>String(n).replace(/[\\/:*?"<>|]/g,'_').slice(0,180)||'file';
+DLX.addClip=t=>{if(!t)return;t=String(t).slice(0,20000);const o=DLX.clips.find(c=>c.t===t),pin=o&&o.pin;DLX.clips=DLX.clips.filter(c=>c.t!==t);DLX.clips.unshift({t,pin:!!pin,ts:Date.now()});let n=0;DLX.clips=DLX.clips.filter(c=>c.pin||++n<=20);LS.setItem('dlx_clips',JSON.stringify(DLX.clips))};
+DLX.pin=t=>{const c=DLX.clips.find(x=>x.t===t);if(c){c.pin=!c.pin;LS.setItem('dlx_clips',JSON.stringify(DLX.clips))}};
+DLX.hash=async p=>[...new Uint8Array(await G.crypto.subtle.digest('SHA-256',new TextEncoder().encode('dl:'+p)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+if(typeof document==='undefined'||!document.body)return;
+const $=s=>document.querySelector(s),tt=m=>typeof toast==='function'&&toast(m);
+/* ---- storage folder: OPFS by default, a real PC folder when chosen ---- */
+const idb=(m,k,v)=>new Promise(r=>{const q=indexedDB.open('dlx',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onerror=()=>r(null);q.onsuccess=()=>{const s=q.result.transaction('k',m==='get'?'readonly':'readwrite').objectStore('k'),x=m==='get'?s.get(k):s.put(v,k);x.onsuccess=()=>r(x.result);x.onerror=()=>r(null)}});
+async function initDir(){
+  try{const h=await idb('get','dir');if(h&&await h.queryPermission({mode:'readwrite'})==='granted'){DLX.dir=await h.getDirectoryHandle('DropLink',{create:true});DLX.dirName=h.name+'/DropLink';return}}catch{}
+  try{const r=await navigator.storage.getDirectory();DLX.dir=await r.getDirectoryHandle('DropLink',{create:true});DLX.dirName='DropLink (app storage)'}catch{DLX.dir=null}}
+DLX.pick=async()=>{try{const h=await showDirectoryPicker({mode:'readwrite'});await idb('set','dir',h);DLX.dir=await h.getDirectoryHandle('DropLink',{create:true});DLX.dirName=h.name+'/DropLink';tt('Saving to '+DLX.dirName)}catch(e){if(e&&e.name!=='AbortError')tt('Folder access is not available here')}paint()};
+DLX.regrant=async()=>{try{const h=await idb('get','dir');if(h&&await h.requestPermission({mode:'readwrite'})==='granted')await initDir()}catch{}paint()};
+/* ---- transfers: stream to disk, speed/ETA, cancel ---- */
+const _at=addTransfer;addTransfer=function(n,s,snd){const r=_at(n,s,snd),b=document.createElement('button');b.className='sec';b.textContent='✕ Cancel';b.style.cssText='padding:4px 10px;font-size:.75rem;margin-top:6px';b.onclick=()=>{r.cancelled=1;b.remove();r.st.textContent='Cancelled';if(r.id)send({t:'fcancel',id:r.id},1)};r.el.appendChild(b);r.cb=b;return r};
+function done(f,fh,extra){f.row.cb&&f.row.cb.remove();f.row.bar.value=1;f.row.st.textContent='';fh.getFile().then(file=>{const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=f.name;a.textContent='⬇ Save '+f.name;f.row.st.append('Saved to '+DLX.dirName+' ✓ · ',a);if((f.type||'').startsWith('image/')){const i=new Image();i.src=u;f.row.el.appendChild(i)}else if((f.type||'').startsWith('audio/')){const au=document.createElement('audio');au.controls=1;au.src=u;f.row.el.appendChild(au)}});typeof notify==='function'&&notify('Received '+f.name)}
+const _od=onData;onData=function(m){
+  if(m&&m.t==='fcancel'){const r=DLX.out[m.id];if(r){r.cancelled=1;r.st.textContent='Cancelled by other device'}const f=incoming[m.id];if(f){delete incoming[m.id];f.w&&f.w.abort().catch(()=>{});f.row.st.textContent='Cancelled by other device';f.row.cb&&f.row.cb.remove()}return}
+  if(m&&m.t==='fstart'&&DLX.dir){_od(m);const f=incoming[m.id];if(f){f.row.id=m.id;f.wq=DLX.dir.getFileHandle(Date.now().toString(36)+'_'+DLX.safe(m.name),{create:true}).then(async h=>{f.fh=h;f.w=await h.createWritable()}).catch(e=>{f.err=e})}return}
+  if(m&&m.t==='chunk'){const f=incoming[m.id];if(f&&f.wq){if(f.row.cancelled){delete incoming[m.id];send({t:'fcancel',id:m.id},1);f.wq.then(()=>f.w&&f.w.abort()).catch(()=>{});return}
+    f.wq=f.wq.then(()=>f.w&&f.w.write(m.d));f.got+=m.d.byteLength;f.row.bar.value=f.size?f.got/f.size:1;f.row.st.textContent=DLX.eta(f.got,f.size,f.t0);return}}
+  if(m&&m.t==='fend'){const f=incoming[m.id];if(f&&f.wq){delete incoming[m.id];f.wq.then(()=>{if(f.err||!f.w)throw f.err||0;return f.w.close()}).then(()=>done(f,f.fh)).catch(()=>{f.row.st.textContent='Could not save file to the folder'});return}}
+  return _od(m)};
+if(typeof clipIn==='function'){const _ci=clipIn;clipIn=function(t){DLX.addClip(t);return _ci.apply(this,arguments)}}
+if(typeof clipOut==='function'){const _co=clipOut;clipOut=async function(){await _co.apply(this,arguments);if(typeof lastClip==='string')DLX.addClip(lastClip)}}
+/* ---- paste-to-send ---- */
+document.addEventListener('paste',e=>{const fl=[...(e.clipboardData&&e.clipboardData.files||[])];if(!fl.length)return;e.preventDefault();fl.forEach(f=>sendFile(f.name&&f.name!=='image.png'?f:new File([f],'pasted-'+Date.now()+'.png',{type:f.type})));tt('Sending '+fl.length+' pasted file(s)')});
+/* ---- voice notes ---- */
+let rec=null;const mic=document.createElement('button');mic.className='sec';mic.textContent='🎤';mic.title='Voice note';
+mic.onclick=async()=>{if(rec){rec.stop();return}try{const s=await navigator.mediaDevices.getUserMedia({audio:true}),ch=[];rec=new MediaRecorder(s);rec.ondataavailable=e=>ch.push(e.data);rec.onstop=()=>{s.getTracks().forEach(t=>t.stop());const b=new Blob(ch,{type:rec.mimeType||'audio/webm'});rec=null;mic.textContent='🎤';mic.classList.remove('bad');sendFile(new File([b],'voice-'+Date.now()+'.webm',{type:b.type}))};rec.start();mic.textContent='⏹';mic.classList.add('bad')}catch{tt('Microphone is not available')}};
+const bs=$('#bSend');bs&&bs.parentNode.insertBefore(mic,bs);
+/* ---- share target: ?text= &url= &title= ---- */
+const q=new URLSearchParams(location.search),sh=[q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join('\n');
+if(sh){let n=0;const iv=setInterval(()=>{if(typeof conn!=='undefined'&&conn&&conn.open){clearInterval(iv);sendChat(sh);history.replaceState(null,'',location.pathname)}else if(++n>40){clearInterval(iv);const c=$('#cin');c&&(c.value=sh);history.replaceState(null,'',location.pathname)}},500)}
+/* ---- light theme ---- */
+const st=document.createElement('style');st.textContent='html.dlx-light body{--bg:#f3f4ff;--fg:#14163a;--mut:#555a85;--s1:#ffffffaa;--s2:#0000001a;--ln:#0000001f;--pop:#fff;--hdr:#ffffffd9;--link:#4338ca}html.dlx-light #aurora i{opacity:.18}.dlxm{position:fixed;inset:0;z-index:30;background:#0008;display:flex;align-items:center;justify-content:center;padding:14px}.dlxm .card{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:var(--pop)}.dlxm h3{margin:14px 0 6px;font-size:1rem}.dlxc{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--ln)}.dlxc span{flex:1;word-break:break-word;font-size:.88rem;max-height:3.2em;overflow:hidden}.dlxc button{padding:4px 9px;font-size:.78rem}#dlxLock{position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}';document.head.appendChild(st);
+const setLight=on=>{document.documentElement.classList.toggle('dlx-light',on);LS.setItem('dlx_light',on?'1':'0')};setLight(LS.getItem('dlx_light')==='1');
+/* ---- PIN lock ---- */
+function lock(){if(!LS.getItem('dlx_pin')||$('#dlxLock'))return;const d=document.createElement('div');d.id='dlxLock';d.innerHTML='<div style="font-size:3rem">🔒</div><div>Enter PIN</div><input type="password" inputmode="numeric" id="dlxp" style="max-width:200px;text-align:center" autocomplete="off"><div class="mut" id="dlxe"></div>';document.body.appendChild(d);const i=$('#dlxp');i.focus();i.oninput=async()=>{if(await DLX.hash(i.value)===LS.getItem('dlx_pin'))d.remove();else if(i.value.length>=8){$('#dlxe').textContent='Wrong PIN';i.value=''}}}
+let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>60000)lock()});lock();
+/* ---- "More" panel ---- */
+const fb=document.createElement('button');fb.textContent='🧩';fb.title='Clipboard, storage, security';fb.style.cssText='position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:14;width:44px;height:44px;padding:0;border-radius:50%;font-size:1.15rem';document.body.appendChild(fb);
+const pn=document.createElement('div');pn.className='dlxm';pn.style.display='none';pn.innerHTML='<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 style="margin:0;font-size:1.2rem">🧩 More</h2><button id="dlxX">Done</button></div><div id="dlxb"></div></div>';document.body.appendChild(pn);
+$('#dlxX').onclick=()=>pn.style.display='none';pn.onclick=e=>{if(e.target===pn)pn.style.display='none'};fb.onclick=()=>{pn.style.display='flex';paint()};
+async function paint(){const b=$('#dlxb');if(!b)return;
+  b.innerHTML='<h3>📂 Data folder</h3><div class="mut" id="dlxd"></div><div class="row" style="margin-top:6px"><button class="sec" id="dlxP">Choose folder on this device</button><button class="sec hidden" id="dlxR">Reconnect folder</button></div><div id="dlxf" style="margin-top:6px"></div><h3>📋 Clipboard history</h3><input type="text" id="dlxs" placeholder="Search clips"><div id="dlxl"></div><h3>🎨 Look &amp; security</h3><div class="row"><button class="sec" id="dlxT">Toggle light / dark</button><button class="sec" id="dlxK">Set / change PIN</button><button class="sec" id="dlxN">Remove PIN</button></div>';
+  $('#dlxd').textContent='Received files and voice notes are saved to: '+(DLX.dirName||'nowhere (storage unavailable)')+(G.showDirectoryPicker?'':'. Phones keep this in private app storage; use Save to export a file.');
+  $('#dlxP').onclick=DLX.pick;if(!G.showDirectoryPicker)$('#dlxP').classList.add('hidden');
+  try{const h=await idb('get','dir');if(h&&!DLX.dirName.startsWith(h.name)){$('#dlxR').classList.remove('hidden');$('#dlxR').onclick=DLX.regrant}}catch{}
+  try{const fl=$('#dlxf');for await(const[n,h]of DLX.dir.entries()){const r=document.createElement('div');r.className='dlxc';const s=document.createElement('span');s.textContent=n.replace(/^[a-z0-9]+_/,'');const a=document.createElement('button');a.className='sec';a.textContent='⬇';a.onclick=async()=>{const f=await h.getFile(),l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=s.textContent;l.click()};const x=document.createElement('button');x.className='sec';x.textContent='🗑';x.onclick=async()=>{await DLX.dir.removeEntry(n);paint()};r.append(s,a,x);fl.appendChild(r)}}catch{}
+  const lst=()=>{const k=$('#dlxs').value.toLowerCase(),l=$('#dlxl');l.innerHTML='';const cs=DLX.clips.filter(c=>c.t.toLowerCase().includes(k)).sort((a,b)=>b.pin-a.pin);if(!cs.length)l.innerHTML='<div class="mut">Nothing here yet. Clips you send or receive show up here.</div>';cs.forEach(c=>{const r=document.createElement('div');r.className='dlxc';const s=document.createElement('span');s.textContent=c.t;const cp=document.createElement('button');cp.className='sec';cp.textContent='Copy';cp.onclick=()=>{navigator.clipboard.writeText(c.t);tt('Copied')};const p=document.createElement('button');p.className='sec';p.textContent=c.pin?'📌':'Pin';p.onclick=()=>{DLX.pin(c.t);lst()};r.append(s,cp,p);l.appendChild(r)})};
+  $('#dlxs').oninput=lst;lst();
+  $('#dlxT').onclick=()=>setLight(!document.documentElement.classList.contains('dlx-light'));
+  $('#dlxK').onclick=async()=>{const p=prompt('New PIN (4-8 digits)');if(p&&/^\d{4,8}$/.test(p)){LS.setItem('dlx_pin',await DLX.hash(p));tt('PIN set')}else if(p)tt('Use 4 to 8 digits')};
+  $('#dlxN').onclick=()=>{LS.setItem('dlx_pin','');tt('PIN removed')}}
+initDir();
+})(typeof window!=='undefined'?window:globalThis);

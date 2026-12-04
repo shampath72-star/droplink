@@ -585,15 +585,16 @@ function addTransfer(name,size,sending){
 }
 async function sendFile(file){
   if(!conn||!conn.open){toast(N()+' is offline. Try again when it is online.');return}
-  const id=Math.random().toString(36).slice(2),CH=64*1024,nm=file.webkitRelativePath||file.name,row=addTransfer(nm,file.size,1),t0=Date.now();
+  const id=Math.random().toString(36).slice(2),CH=64*1024,nm=file.webkitRelativePath||file.name,row=addTransfer(nm,file.size,1),t0=Date.now();row.id=id;if(window.DLX)DLX.out[id]=row;
   if(!send({t:'fstart',id,name:nm,size:file.size,type:file.type}))return;
   for(let o=0;o<file.size;o+=CH){
+    if(row.cancelled){row.st.textContent='Cancelled';return}
     while(conn&&conn.open&&conn.dataChannel&&conn.dataChannel.bufferedAmount>4e6)await sleep(10);
     if(!conn||!conn.open){row.st.textContent='Failed: connection lost';return}
     try{conn.send({t:'chunk',id,d:await file.slice(o,o+CH).arrayBuffer()})}catch{row.st.textContent='Failed: connection lost';return}
-    row.bar.value=Math.min(1,(o+CH)/file.size);ov.d+=Math.min(CH,file.size-o);$('#ov').value=Math.min(1,ov.d/ov.n);row.st.textContent=fmt((o+CH)/Math.max(.2,(Date.now()-t0)/1000))+'/s';
+    row.bar.value=Math.min(1,(o+CH)/file.size);ov.d+=Math.min(CH,file.size-o);$('#ov').value=Math.min(1,ov.d/ov.n);row.st.textContent=window.DLX?DLX.eta(Math.min(o+CH,file.size),file.size,t0):fmt((o+CH)/Math.max(.2,(Date.now()-t0)/1000))+'/s';
   }
-  send({t:'fend',id});row.bar.value=1;row.st.textContent='Sent ✓';
+  if(row.cancelled)return;send({t:'fend',id});row.bar.value=1;row.st.textContent='Sent ✓';row.cb&&row.cb.remove();
 }
 async function sendFiles(l){l=[...l];const o=$('#ov');ov={d:0,n:l.reduce((a,f)=>a+f.size,0)||1};o.value=0;if(l.length>1)o.classList.remove('hidden');for(const f of l)await sendFile(f);o.value=1;setTimeout(()=>o.classList.add('hidden'),1500)}
 addEventListener('dragover',e=>{e.preventDefault();$('#drop').style.borderColor='var(--a3)'});
@@ -854,5 +855,6 @@ applyTheme();
 Promise.all([idb.get('bg'),idb.get('logo')]).then(([b,l])=>{IMG.bg=b;IMG.logo=l;if(b||l)applyTheme()});
 boot();
 </script>
+<script src="extras.js"></script>
 </body>
 </html>

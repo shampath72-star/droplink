@@ -1,5 +1,5 @@
-const C = 'droplink-v5';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
+const C = 'droplink-v6';
+const ASSETS = ['./', './index.html', './extras.js', './manifest.json', './icon-192.png', './icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js',
   'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
   'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'];
