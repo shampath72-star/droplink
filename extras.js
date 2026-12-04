@@ -33,7 +33,15 @@ setInterval(()=>{DLX.conns.forEach(c=>{if(c===conn)return;if(!c.open||Date.now()
 if(typeof document==='undefined'||!document.body)return;
 const $=s=>document.querySelector(s),tt=m=>typeof toast==='function'&&toast(m);
 /* ---- storage folder: OPFS by default, a real PC folder when chosen ---- */
-const idb=(m,k,v)=>new Promise(r=>{const q=indexedDB.open('dlx',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onerror=()=>r(null);q.onsuccess=()=>{const s=q.result.transaction('k',m==='get'?'readonly':'readwrite').objectStore('k'),x=m==='get'?s.get(k):s.put(v,k);x.onsuccess=()=>r(x.result);x.onerror=()=>r(null)}});
+let _dbp=null;
+function openDB(){if(_dbp)return _dbp;_dbp=new Promise(res=>{try{const q=indexedDB.open('dlx',2);
+  q.onupgradeneeded=()=>{const db=q.result;if(!db.objectStoreNames.contains('k'))db.createObjectStore('k');if(!db.objectStoreNames.contains('queue'))db.createObjectStore('queue',{keyPath:'id',autoIncrement:true})};
+  q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch{res(null)}});return _dbp}
+const idb=(m,k,v)=>openDB().then(db=>new Promise(r=>{if(!db)return r(null);const s=db.transaction('k',m==='get'?'readonly':'readwrite').objectStore('k'),x=m==='get'?s.get(k):s.put(v,k);x.onsuccess=()=>r(x.result);x.onerror=()=>r(null)}));
+const qAdd=file=>openDB().then(db=>new Promise(r=>{if(!db)return r(null);const tx=db.transaction('queue','readwrite');tx.objectStore('queue').add({file,name:file.webkitRelativePath||file.name,size:file.size,type:file.type,ts:Date.now()});tx.oncomplete=()=>r(1);tx.onerror=()=>r(null)}));
+const qAll=()=>openDB().then(db=>new Promise(r=>{if(!db)return r([]);const q=db.transaction('queue').objectStore('queue').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])}));
+const qDel=id=>openDB().then(db=>new Promise(r=>{if(!db)return r(null);const tx=db.transaction('queue','readwrite');tx.objectStore('queue').delete(id);tx.oncomplete=()=>r(1);tx.onerror=()=>r(null)}));
+DLX.qAdd=qAdd;DLX.qAll=qAll;DLX.qDel=qDel;
 async function initDir(){
   try{const h=await idb('get','dir');if(h&&await h.queryPermission({mode:'readwrite'})==='granted'){DLX.dir=await h.getDirectoryHandle('DropLink',{create:true});DLX.dirName=h.name+'/DropLink';return}}catch{}
   try{const r=await navigator.storage.getDirectory();DLX.dir=await r.getDirectoryHandle('DropLink',{create:true});DLX.dirName='DropLink (app storage)'}catch{DLX.dir=null}}
@@ -49,13 +57,32 @@ const _od=onData;onData=function(m){
     f.wq=f.wq.then(()=>f.w&&f.w.write(m.d));f.got+=m.d.byteLength;f.row.bar.value=f.size?f.got/f.size:1;f.row.st.textContent=DLX.eta(f.got,f.size,f.t0);return}}
   if(m&&m.t==='fend'){const f=incoming[m.id];if(f&&f.wq){delete incoming[m.id];f.wq.then(()=>{if(f.err||!f.w)throw f.err||0;return f.w.close()}).then(()=>done(f,f.fh)).catch(()=>{f.row.st.textContent='Could not save file to the folder'});return}}
   return _od(m)};
+/* ---- offline send queue: files/photos/folders queued when offline, auto-sent (in order) once reconnected, survives reload ---- */
+DLX.renderQueue=async()=>{
+  const trs=$('#trs');if(!trs)return;
+  let q=$('#dlxq');if(!q){q=document.createElement('div');q.id='dlxq';q.style.cssText='display:flex;flex-direction:column;gap:8px;margin-bottom:4px';trs.parentNode.insertBefore(q,trs)}
+  const items=await qAll();q.innerHTML='';
+  items.forEach(it=>{const row=document.createElement('div');row.className='tr';
+    row.innerHTML='<div>⏳ '+esc(it.name)+' ('+fm(it.size)+')</div><div class="mut">Queued · will send automatically when '+(typeof N==='function'?esc(N()):'the other device')+' is online</div>';
+    const x=document.createElement('button');x.className='sec';x.textContent='✕ Remove';x.style.cssText='align-self:flex-start;padding:4px 10px;font-size:.75rem';
+    x.onclick=async()=>{await qDel(it.id);DLX.renderQueue()};row.appendChild(x);q.appendChild(row)});
+};
+DLX.flushQueue=async()=>{const items=await qAll();if(!items.length)return;tt('Sending '+items.length+' queued item'+(items.length>1?'s':'')+'…');
+  for(const it of items){if(!(typeof conn!=='undefined'&&conn&&conn.open))break;try{await sendFile(new File([it.file],it.name,{type:(it.file&&it.file.type)||it.type||''}))}catch{break}await qDel(it.id)}
+  DLX.renderQueue()};
+if(typeof sendFiles==='function'){const _sendFiles=sendFiles;
+  sendFiles=async function(l){l=[...l];
+    if(!(typeof conn!=='undefined'&&conn&&conn.open)){for(const f of l)await qAdd(f);DLX.renderQueue();tt(l.length>1?l.length+' files queued · will send when online':'Queued · will send when online');return}
+    return _sendFiles(l)};}
+if(typeof onUp==='function'){const _onUp=onUp;onUp=function(rep){_onUp(rep);DLX.flushQueue()}}
+DLX.renderQueue();
 if(typeof clipIn==='function'){const _ci=clipIn;clipIn=function(t){DLX.addClip(t);return _ci.apply(this,arguments)}}
 if(typeof clipOut==='function'){const _co=clipOut;clipOut=async function(){await _co.apply(this,arguments);if(typeof lastClip==='string')DLX.addClip(lastClip)}}
 /* ---- paste-to-send ---- */
-document.addEventListener('paste',e=>{const fl=[...(e.clipboardData&&e.clipboardData.files||[])];if(!fl.length)return;e.preventDefault();fl.forEach(f=>sendFile(f.name&&f.name!=='image.png'?f:new File([f],'pasted-'+Date.now()+'.png',{type:f.type})));tt('Sending '+fl.length+' pasted file(s)')});
+document.addEventListener('paste',e=>{const fl=[...(e.clipboardData&&e.clipboardData.files||[])];if(!fl.length)return;e.preventDefault();const named=fl.map(f=>f.name&&f.name!=='image.png'?f:new File([f],'pasted-'+Date.now()+'.png',{type:f.type}));if(typeof sendFiles==='function')sendFiles(named);else named.forEach(f=>sendFile(f))});
 /* ---- voice notes ---- */
 let rec=null;const mic=document.createElement('button');mic.className='sec';mic.textContent='🎤';mic.title='Voice note';
-mic.onclick=async()=>{if(rec){rec.stop();return}try{const s=await navigator.mediaDevices.getUserMedia({audio:true}),ch=[];rec=new MediaRecorder(s);rec.ondataavailable=e=>ch.push(e.data);rec.onstop=()=>{s.getTracks().forEach(t=>t.stop());const b=new Blob(ch,{type:rec.mimeType||'audio/webm'});rec=null;mic.textContent='🎤';mic.classList.remove('bad');sendFile(new File([b],'voice-'+Date.now()+'.webm',{type:b.type}))};rec.start();mic.textContent='⏹';mic.classList.add('bad')}catch{tt('Microphone is not available')}};
+mic.onclick=async()=>{if(rec){rec.stop();return}try{const s=await navigator.mediaDevices.getUserMedia({audio:true}),ch=[];rec=new MediaRecorder(s);rec.ondataavailable=e=>ch.push(e.data);rec.onstop=()=>{s.getTracks().forEach(t=>t.stop());const b=new Blob(ch,{type:rec.mimeType||'audio/webm'});rec=null;mic.textContent='🎤';mic.classList.remove('bad');const f=new File([b],'voice-'+Date.now()+'.webm',{type:b.type});if(typeof sendFiles==='function')sendFiles([f]);else sendFile(f)};rec.start();mic.textContent='⏹';mic.classList.add('bad')}catch{tt('Microphone is not available')}};
 const bs=$('#bSend');bs&&bs.parentNode.insertBefore(mic,bs);
 /* ---- share target: ?text= &url= &title= ---- */
 const q=new URLSearchParams(location.search),sh=[q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join('\n');
