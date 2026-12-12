@@ -177,7 +177,8 @@ body:not([data-s=on]) .needs{opacity:.35;pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
 .rq{border-left:3px solid var(--a3);padding:2px 8px;margin-bottom:4px;opacity:.8;font-size:.8rem}.tk{font-style:normal;margin-left:4px}.tk.s{color:var(--a3)}#typing,#rpl{font-size:.75rem;opacity:.8;min-height:1rem;padding:0 6px}#rpl{display:flex;justify-content:space-between}#ov{width:100%;margin:8px 0}
 </style>
-<link rel="stylesheet" href="ui.css?v=11">
+<link rel="stylesheet" href="ui.css?v=12">
+<link rel="stylesheet" href="ui2.css?v=13">
 </head>
 <body data-s="off" data-role="">
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--l1)"/><stop offset="1" style="stop-color:var(--l2)"/></linearGradient></defs></svg>
@@ -613,7 +614,7 @@ function badge(){const b=$('#bg');b.textContent=unread;b.classList.toggle('hidde
 function saveChat(){if(chat.length>3000)chat=chat.slice(-3000);LS.set(CHATK(),JSON.stringify(chat))}
 let replyTo=null,lowSent=0,lastClip='',ov={d:0,n:1};
 function paintTick(r,d){const k=d.querySelector('.tk');if(!k)return;k.textContent=r.me?(r.q?'🕓':r.s?'✓✓':'✓'):'';k.classList.toggle('s',!!r.s)}
-function addMsg(r){r.id=r.id||rid(8);const d=document.createElement('div');d.className='m'+(r.me?' me':'');d.dataset.id=r.id;
+function addMsg(r){r.id=r.id||rid(8);const d=document.createElement('div');d.className='m'+(r.me?' me':'');d.dataset.id=r.id;d.dataset.ts=r.ts;
   if(r.re){const q=document.createElement('div');q.className='rq';q.textContent=String(r.re.t).slice(0,80);d.append(q)}
   const t=document.createElement('span');t.textContent=r.t;const s=document.createElement('small');s.textContent=new Date(r.ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});const k=document.createElement('i');k.className='tk';s.append(k);d.append(t,s);
   d.onclick=()=>sheet('Message',r.t,[['Reply',()=>{replyTo={id:r.id,t:r.t};$('#rplt').textContent='↩ '+r.t.slice(0,60);$('#rpl').classList.remove('hidden');$('#cin').focus()}],['Copy',()=>navigator.clipboard&&navigator.clipboard.writeText(r.t)],['Delete',()=>{chat=chat.filter(x=>x!==r);d.remove();saveChat();if(r.me)send({t:'del',id:r.id},1)},'bad'],['Close',null,'sec']]);
@@ -932,5 +933,6 @@ Promise.all([idb.get('bg'),idb.get('logo')]).then(([b,l])=>{IMG.bg=b;IMG.logo=l;
 boot();
 </script>
 <script src="extras.js?v=11"></script>
+<script src="ui.js?v=12"></script>
 </body>
 </html>
