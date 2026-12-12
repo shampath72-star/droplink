@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>DropLink</title>
+<title>CoreLink</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0a0b18">
+<meta name="theme-color" content="#181613">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://0.peerjs.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <style>
-:root{--bg:#0a0b18;--a1:#6366f1;--a2:#8b5cf6;--a3:#22d3ee;--g:linear-gradient(135deg,#6366f1,#8b5cf6 60%,#22d3ee);--fg:#eef0ff;--mut:#9ba0c9;--s1:#ffffff14;--s2:#ffffff26;--ln:#ffffff1c;--pop:#14152b;--hdr:#0a0b18cc;--link:#a5b4fc;--ok:#34d399;--bad:#fb7185;--warn:#fbbf24;--r:18px;--spd:1;--ff:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;--lfg:#fff;--lrw:14;--l1:#1e1b4b;--l2:#6366f1}
+:root{--bg:#181613;--a1:#e8883a;--a2:#e8883a;--a3:#8fbf8a;--g:#e8883a;--fg:#efe9dd;--mut:#a39b8c;--s1:#ffffff14;--s2:#ffffff26;--ln:#ffffff1c;--pop:#14152b;--hdr:#0a0b18cc;--link:#a5b4fc;--ok:#34d399;--bad:#fb7185;--warn:#fbbf24;--r:18px;--spd:1;--ff:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;--lfg:#fff;--lrw:14;--l1:#1e1b4b;--l2:#6366f1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 html{background:var(--bg)}
@@ -182,24 +182,30 @@ body:not([data-s=on]) .needs{opacity:.35;pointer-events:none}
 <body data-s="off" data-role="">
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--l1)"/><stop offset="1" style="stop-color:var(--l2)"/></linearGradient></defs></svg>
 <div id="bgfx"><div id="bgimg"></div><div id="aurora"><i></i><i></i><i></i></div><canvas id="stars"></canvas><div id="bgdim"></div></div>
-<button id="gear" class="sec" aria-label="Settings">⚙</button>
-<div id="splash"><div data-logo="132"></div><h2 class="appname">DropLink</h2><div class="ld"></div></div>
+<button id="gear" class="sec" aria-label="Settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button>
+<div id="splash"><div data-logo="132"></div><h2 class="appname">CoreLink</h2><div class="ld"></div></div>
 <div id="cele" class="hidden"></div>
 
-<div id="home" class="screen hidden">
-  <div data-logo="96"></div>
-  <h1 class="appname">DropLink</h1>
-  <div class="mut" style="max-width:340px">Link your phone and PC. Chat, send files, and see each other's battery, network and location live.</div>
-  <button class="big" id="bPC">💻 This is my PC</button>
-  <button class="big" id="bPhone">📱 This is my phone</button>
-  <button class="sec big hidden" id="install">⬇ Install app</button>
-  <div class="mut hidden" id="iosHint">iPhone: tap Share, then “Add to Home Screen”.</div>
+<div id="login" class="screen hidden">
+  <form class="lgbox" id="lgForm" autocomplete="on">
+    <div class="lghead"><span data-logo="44"></span><h1 class="appname">CoreLink</h1></div>
+    <p class="lead">Sign in with the same name and password on your PC and your phone. Each login opens its own private room, and the two devices find each other by themselves.</p>
+    <label class="lf">Name<input type="text" id="lgUser" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40"></label>
+    <label class="lf">Password<input type="password" id="lgPass" name="password" autocomplete="current-password" maxlength="100"></label>
+    <div class="lf">This device is my
+      <div class="pick" id="lgRole"><button type="button" data-r="host" class="sec">PC</button><button type="button" data-r="guest" class="sec">Phone</button></div></div>
+    <button class="big" id="bLogin" type="submit">Sign in</button>
+    <div class="lgmsg" id="lgMsg" role="status"></div>
+    <p class="fine">New here? Just pick a name and password. There is no sign-up. Use the exact same ones on your other device. A different password opens a different, empty room.</p>
+    <div class="row lglinks"><button type="button" class="link hidden" id="lgScan">Scan a QR from my PC instead</button><button type="button" class="link hidden" id="install">Install app</button></div>
+    <div class="fine hidden" id="iosHint">iPhone: tap Share, then Add to Home Screen.</div>
+  </form>
 </div>
 
 <div id="pair" class="screen hidden">
-  <h1>Pair your phone</h1>
+  <h1>Link another device</h1>
   <div id="qr" class="mut">Getting your code…</div>
-  <div style="max-width:380px">On your phone open DropLink, tap <b>This is my phone</b> and scan this code, or scan it with the phone’s Camera app. You only do this once.</div>
+  <div style="max-width:380px">Signing in with the same name and password on your phone is the quickest way. If you would rather not type them there, scan this code with the phone’s camera instead.</div>
   <div id="pairurl" class="mut"></div>
   <div class="row"><button class="sec" id="bCopy">Copy link</button><button class="sec hidden" id="bShareLink">Share link</button><button class="sec hidden" id="bPairBack">Back</button></div>
 </div>
@@ -214,60 +220,60 @@ body:not([data-s=on]) .needs{opacity:.35;pointer-events:none}
 </div>
 
 <div id="app" class="hidden">
-  <header id="hdr"><span data-logo="34"></span><div class="ttl"><b class="appname">DropLink</b><small id="stat">Starting…</small></div><div id="sig" data-q="0"><i></i><i></i><i></i><i></i></div><i id="pill"></i>
+  <header id="hdr"><span data-logo="34"></span><div class="ttl"><b class="appname">CoreLink</b><small id="stat">Starting…</small></div><div id="sig" data-q="0"><i></i><i></i><i></i><i></i></div><i id="pill"></i>
     <button class="sec hidden" id="bQR">QR</button></header>
   <div class="main">
     <div class="pane" id="p-chat" style="padding-bottom:0">
-      <input type="text" id="qs" placeholder="🔍 Search messages" style="margin-bottom:6px"><div id="msgs"></div><div id="typing"></div><div id="rpl" class="hidden"><span id="rplt"></span><b id="rplx" style="cursor:pointer">✕</b></div>
+      <input type="text" id="qs" placeholder="Search messages" style="margin-bottom:6px"><div id="msgs"></div><div id="typing"></div><div id="rpl" class="hidden"><span id="rplt"></span><b id="rplx" style="cursor:pointer">✕</b></div>
       <div class="bar" style="padding-inline:0"><input type="text" id="cin" placeholder="Message (sent when online)"><button id="bSend">Send</button></div>
     </div>
     <div class="pane hidden" id="p-files">
-      <div class="drop" id="drop"><div class="row" style="justify-content:center"><button id="bFile">📄 Send files</button><button class="sec" id="bPhoto">🖼 Send photos</button><button class="sec" id="bDir">📂 Send folder</button></div><div class="mut" style="margin-top:8px">You can also drag files here</div></div>
+      <div class="drop" id="drop"><div class="row" style="justify-content:center"><button id="bFile">Send files</button><button class="sec" id="bPhoto">Send photos</button><button class="sec" id="bDir">Send folder</button></div><div class="mut" style="margin-top:8px">You can also drag files here</div></div>
       <input type="file" id="fDir" webkitdirectory multiple hidden><input type="file" id="fFile" multiple hidden><input type="file" id="fPhoto" accept="image/*" multiple hidden>
-      <progress id="ov" class="hidden" max="1" value="0"></progress><input type="text" id="qf" placeholder="🔍 Search files" style="margin:6px 0"><div id="trs" style="display:flex;flex-direction:column;gap:8px"><div class="mut">No transfers yet. Received files appear here with a Save button.</div></div>
+      <progress id="ov" class="hidden" max="1" value="0"></progress><input type="text" id="qf" placeholder="Search files" style="margin:6px 0"><div id="trs" style="display:flex;flex-direction:column;gap:8px"><div class="mut">No transfers yet. Received files appear here with a Save button.</div></div>
     </div>
     <div class="pane hidden" id="p-dev">
-      <div class="card hidden" id="offnote"><b>OFFLINE</b><span id="offtxt">We will notify you the moment it is back online.</span></div>
+      <div class="card hidden" id="offnote"><b>Offline</b><span id="offtxt">We will notify you the moment it is back online.</span></div>
       <div class="live"><h3 id="otherTitle">Device</h3><span class="lv" id="lv">—</span></div>
       <div class="cards">
-        <div class="card"><b>BATTERY</b>
+        <div class="card"><b>Battery</b>
           <div class="gauge" id="gauge"><svg viewBox="0 0 80 80"><circle class="gt" cx="40" cy="40" r="34"/><circle class="gv" id="gv" cx="40" cy="40" r="34" transform="rotate(-90 40 40)"/></svg>
             <div><div class="pct" id="bpct">—</div><div class="mut" id="bsub">Waiting for data…</div></div></div></div>
-        <div class="card"><b>NETWORK</b><div id="nets"><div class="mut">Waiting for data…</div></div>
+        <div class="card"><b>Network</b><div id="nets"><div class="mut">Waiting for data…</div></div>
           <div class="note">Browsers can’t read the Wi‑Fi name (SSID). You get connection type, speed, public IP and provider instead.</div></div>
-        <div class="card wide"><b>LOCATION</b><span id="l">—</span><a id="maplink" href="#" target="_blank" rel="noopener" class="hidden"> · open in Maps</a>
+        <div class="card wide"><b>Location</b><span id="l">—</span><a id="maplink" href="#" target="_blank" rel="noopener" class="hidden"> · open in Maps</a>
           <iframe id="map" class="hidden" title="map" style="width:100%;height:210px;border:0;border-radius:12px;margin-top:8px"></iframe></div>
-        <div class="card"><b>DEVICE</b><div id="devs"><div class="mut">Waiting for data…</div></div></div>
-        <div class="card"><b>STORAGE</b><span id="stt">—</span><div class="meter"><i id="sti"></i></div></div>
+        <div class="card"><b>Device</b><div id="devs"><div class="mut">Waiting for data…</div></div></div>
+        <div class="card"><b>Storage</b><span id="stt">—</span><div class="meter"><i id="sti"></i></div></div>
       </div>
-      <div class="card needs"><b>REMOTE ACTIONS</b>
+      <div class="card needs"><b>Remote actions</b>
         <div class="g">
-          <button class="tile sec" id="bRing"><span>🔔</span><em class="lbl">Ring</em></button>
-          <button class="tile sec" id="bClip"><span>📋</span>Send clipboard</button>
-          <button class="tile sec ho" id="bTorch"><span>🔦</span>Flashlight</button>
-          <button class="tile sec ho" id="bVib"><span>📳</span>Vibrate</button>
-          <button class="tile sec ho" id="bCam"><span>📷</span>Phone camera</button>
-          <button class="tile sec ho" id="bScreen"><span>🖥</span>Show my screen</button>
+          <button class="tile sec" id="bRing"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17v-6a6 6 0 0112 0v6l1.5 2h-15z"/><path d="M10 21.5h4"/></svg></span><em class="lbl">Ring</em></button>
+          <button class="tile sec" id="bClip"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.5" width="14" height="17" rx="2"/><path d="M9 4.5h6v3H9z"/></svg></span>Send clipboard</button>
+          <button class="tile sec ho" id="bTorch"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v4l-2 2v12h-6V9L7 7z"/></svg></span>Flashlight</button>
+          <button class="tile sec ho" id="bVib"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 8v8M20 8v8"/></svg></span>Vibrate</button>
+          <button class="tile sec ho" id="bCam"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8h3.5l1.5-2h7L17 8h3.5v11h-17z"/><circle cx="12" cy="13" r="3.5"/></svg></span>Phone camera</button>
+          <button class="tile sec ho" id="bScreen"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16v4"/></svg></span>Show my screen</button>
         </div>
         <div class="row" style="margin-top:12px;flex-wrap:nowrap"><input type="text" id="sendTxt" placeholder="Send text or link to the other device"><button id="bShare">Send</button></div>
       </div>
-      <div class="card"><b>SHARED FROM THIS DEVICE</b><div id="mine">Starting…</div></div>
-      <div class="card go hidden" id="camon"><b>CAMERA IS LIVE ON YOUR PC</b><button class="bad" id="bCamStop">Stop camera</button></div>
-      <div class="note go">Tap anywhere once after opening so the alarm sound is allowed. Keep DropLink open for remote control.</div>
+      <div class="card"><b>This device is sharing</b><div id="mine">Starting…</div></div>
+      <div class="card go hidden" id="camon"><b>Your camera is live on the PC</b><button class="bad" id="bCamStop">Stop camera</button></div>
+      <div class="note go">Tap anywhere once after opening so the alarm sound is allowed. Keep CoreLink open for remote control.</div>
     </div>
   </div>
   <nav>
     <div class="brand" data-logo="84"></div>
-    <button data-t="chat" class="on"><span>💬</span>Chat<i id="bg" class="hidden"></i></button>
-    <button data-t="files"><span>📁</span>Files</button>
-    <button data-t="dev"><span>📱</span><b id="tabDev" style="font-weight:inherit">Phone</b></button>
+    <button data-t="chat" class="on"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9.5L5 20v-4H4z"/></svg></span>Chat<i id="bg" class="hidden"></i></button>
+    <button data-t="files"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h6l2 2.2h10V19H3z"/></svg></span>Files</button>
+    <button data-t="dev"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span><b id="tabDev" style="font-weight:inherit">Phone</b></button>
   </nav>
 </div>
 
-<div id="alarm" class="hidden"><div style="font-size:4rem">🔔</div><div style="font-size:1.6rem;text-align:center;padding:0 16px" id="alarmtxt">Ringing</div><button id="bStop">Stop</button></div>
-<div id="rvw" class="modal hidden"><div class="card"><video id="rv" autoplay playsinline muted></video><div class="row"><button id="bSnap">📸 Snapshot</button><button class="sec" id="bRvClose">Close</button></div></div></div>
+<div id="alarm" class="hidden"><div class="bigbell"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17v-6a6 6 0 0112 0v6l1.5 2h-15z"/><path d="M10 21.5h4"/></svg></div><div style="font-size:1.6rem;text-align:center;padding:0 16px" id="alarmtxt">Ringing</div><button id="bStop">Stop</button></div>
+<div id="rvw" class="modal hidden"><div class="card"><video id="rv" autoplay playsinline muted></video><div class="row"><button id="bSnap">Take snapshot</button><button class="sec" id="bRvClose">Close</button></div></div></div>
 <div id="sheet" class="modal hidden"><div class="card"><b id="sh-t"></b><div id="sh-b"></div><div class="row" id="sh-x"></div></div></div>
-<div id="set" class="modal hidden"><div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 style="margin:0;font-size:1.2rem">⚙ Settings</h2><button id="bSetDone">Done</button></div><div id="set-tabs" class="tabs"></div><div id="set-body"></div></div></div>
+<div id="set" class="modal hidden"><div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 style="margin:0;font-size:1.2rem">Settings</h2><button id="bSetDone">Done</button></div><div id="set-tabs" class="tabs"></div><div id="set-body"></div></div></div>
 <div id="toast" class="hidden"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -285,22 +291,22 @@ let role=LS.get('dl_role'),hostId=LS.get('dl_host'),key=LS.get('dl_key'),peer,co
 try{chat=JSON.parse(LS.get('dl_chat')||'[]')}catch{}
 
 // ---------- settings ----------
-const DEF={preset:'aurora',mode:'dark',bgMode:'gradient',c1:'#0a0b18',c2:'#312e81',c3:'#0e7490',angle:135,dim:20,blur:0,
- a1:'#6366f1',a2:'#8b5cf6',a3:'#22d3ee',glass:6,radius:18,font:'system',fs:100,aurora:true,stars:false,spd:1,
- appName:'DropLink',devName:'',
- logoShape:'squircle',logoStyle:'radar',l1:'#1e1b4b',l2:'#6366f1',lfg:'#ffffff',ring:14,logoText:'D',logoAnim:true,
+const DEF={v:2,preset:'ink',mode:'dark',bgMode:'solid',c1:'#181613',c2:'#181613',c3:'#181613',angle:135,dim:0,blur:0,
+ a1:'#e8883a',a2:'#e8883a',a3:'#8fbf8a',glass:5,radius:12,font:'system',fs:100,aurora:false,stars:false,spd:1,
+ appName:'CoreLink',devName:'',
+ logoShape:'squircle',logoStyle:'radar',l1:'#e8883a',l2:'#e8883a',lfg:'#1a1712',ring:14,logoText:'C',logoAnim:true,
  sound:true,vib:true,notif:true,wake:null,every:5,shLoc:true,shBat:true,shNet:true,shIP:true,shDev:true,
  turnUrl:'',turnUser:'',turnPass:'',relay:false,clip:false,alerts:true,dnd:false,dndFrom:'22:00',dndTo:'07:00'};
 const PRESETS={
- aurora:{c1:'#0a0b18',c2:'#312e81',c3:'#0e7490',a1:'#6366f1',a2:'#8b5cf6',a3:'#22d3ee',l1:'#1e1b4b',l2:'#6366f1'},
- sunset:{c1:'#16080f',c2:'#7c2d12',c3:'#9d174d',a1:'#f97316',a2:'#ec4899',a3:'#facc15',l1:'#7c2d12',l2:'#f97316'},
- ocean:{c1:'#03111f',c2:'#0c4a6e',c3:'#0f766e',a1:'#0ea5e9',a2:'#06b6d4',a3:'#34d399',l1:'#082f49',l2:'#0ea5e9'},
- forest:{c1:'#06120b',c2:'#14532d',c3:'#365314',a1:'#22c55e',a2:'#10b981',a3:'#a3e635',l1:'#052e16',l2:'#22c55e'},
- rose:{c1:'#14060c',c2:'#831843',c3:'#581c87',a1:'#f43f5e',a2:'#d946ef',a3:'#fb7185',l1:'#500724',l2:'#f43f5e'},
- amoled:{c1:'#000000',c2:'#000000',c3:'#0a0a0a',a1:'#8b5cf6',a2:'#6366f1',a3:'#22d3ee',l1:'#111111',l2:'#6366f1',aurora:false,dim:0},
- light:{mode:'light',c1:'#eef2ff',c2:'#c7d2fe',c3:'#a5f3fc',a1:'#4f46e5',a2:'#7c3aed',a3:'#0891b2',l1:'#312e81',l2:'#6366f1'}};
+ ink:{c1:'#181613',c2:'#181613',c3:'#181613',a1:'#e8883a',a2:'#e8883a',a3:'#8fbf8a',l1:'#e8883a',l2:'#e8883a',lfg:'#1a1712'},
+ paper:{mode:'light',c1:'#f4efe6',c2:'#f4efe6',c3:'#f4efe6',a1:'#c2570c',a2:'#c2570c',a3:'#3f7d58',l1:'#c2570c',l2:'#c2570c',lfg:'#fff7ec'},
+ slate:{c1:'#14181d',c2:'#14181d',c3:'#14181d',a1:'#5aa9e6',a2:'#5aa9e6',a3:'#7bc4a0',l1:'#5aa9e6',l2:'#5aa9e6',lfg:'#0d1318'},
+ moss:{c1:'#121a14',c2:'#121a14',c3:'#121a14',a1:'#9ccc65',a2:'#9ccc65',a3:'#e6c36a',l1:'#9ccc65',l2:'#9ccc65',lfg:'#14200f'},
+ plum:{c1:'#1b1419',c2:'#1b1419',c3:'#1b1419',a1:'#e58bb0',a2:'#e58bb0',a3:'#8fbfd0',l1:'#e58bb0',l2:'#e58bb0',lfg:'#240f19'},
+ amoled:{c1:'#000000',c2:'#000000',c3:'#000000',a1:'#e8883a',a2:'#e8883a',a3:'#8fbf8a',l1:'#e8883a',l2:'#e8883a',lfg:'#1a1712',dim:0}};
 const FONTS={system:'"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif',round:'ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif',mono:'ui-monospace,"Cascadia Code",Consolas,monospace',serif:'Georgia,"Times New Roman",serif'};
 let S={...DEF};try{Object.assign(S,JSON.parse(LS.get('dl_set')||'{}'))}catch{}
+if(S.v!==2){['preset','mode','bgMode','c1','c2','c3','angle','dim','blur','a1','a2','a3','glass','radius','aurora','stars','l1','l2','lfg','logoShape','logoStyle','logoText','ring'].forEach(k=>S[k]=DEF[k]);if(!S.appName||S.appName==='DropLink')S.appName='CoreLink';S.v=2;LS.set('dl_set',JSON.stringify(S))}
 const IMG={bg:null,logo:null};
 const save=()=>LS.set('dl_set',JSON.stringify(S));
 const wantWake=()=>S.wake==null?role==='guest':!!S.wake;
@@ -322,7 +328,7 @@ function LOGO(s){
     case 'orbit':g='<circle class="ring2" cx="96" cy="96" r="50"/><g class="orb"><circle class="fgf" cx="96" cy="46" r="12"/></g><circle class="dot" cx="96" cy="96" r="16"/>';break;
     case 'pulse':g='<circle class="pr" cx="96" cy="96" r="30"/><circle class="pr d" cx="96" cy="96" r="30"/><circle class="pr d2" cx="96" cy="96" r="30"/><circle class="dot" cx="96" cy="96" r="18"/>';break;
     case 'link':g='<g class="lk a"><circle cx="72" cy="96" r="34"/></g><g class="lk b"><circle cx="120" cy="96" r="34"/></g>';break;
-    case 'text':{const t=esc((S.logoText||'D').slice(0,3));g=`<text x="96" y="100" text-anchor="middle" dominant-baseline="central" font-size="${t.length>1?70:100}" font-weight="700" class="fgf" font-family="system-ui,sans-serif">${t}</text>`;break}
+    case 'text':{const t=esc((S.logoText||'C').slice(0,3));g=`<text x="96" y="100" text-anchor="middle" dominant-baseline="central" font-size="${t.length>1?70:100}" font-weight="700" class="fgf" font-family="system-ui,sans-serif">${t}</text>`;break}
     default:g='<circle class="rp" cx="96" cy="96" r="52"/><circle class="rp d" cx="96" cy="96" r="52"/><circle class="ring" cx="96" cy="96" r="45"/><circle class="dot" cx="96" cy="96" r="15"/>';
   }
   return `<svg class="logo" width="${s}" height="${s}" viewBox="0 0 192 192">${bg}${g}</svg>`;
@@ -331,23 +337,24 @@ function refreshLogos(){$$('[data-logo]').forEach(e=>e.innerHTML=LOGO(e.dataset.
 function favicon(){
   let href;
   if(S.logoStyle==='image'&&IMG.logo)href=IMG.logo;
-  else{const rx={squircle:44,circle:96,square:6,none:0}[S.logoShape]??44,inner=S.logoStyle==='text'?`<text x="96" y="100" text-anchor="middle" dominant-baseline="central" font-size="100" font-weight="700" fill="${S.lfg}" font-family="sans-serif">${esc((S.logoText||'D').slice(0,1))}</text>`:`<circle cx="96" cy="96" r="45" fill="none" stroke="${S.lfg}" stroke-width="${S.ring}"/><circle cx="96" cy="96" r="15" fill="${S.lfg}"/>`;
+  else{const rx={squircle:44,circle:96,square:6,none:0}[S.logoShape]??44,inner=S.logoStyle==='text'?`<text x="96" y="100" text-anchor="middle" dominant-baseline="central" font-size="100" font-weight="700" fill="${S.lfg}" font-family="sans-serif">${esc((S.logoText||'C').slice(0,1))}</text>`:`<circle cx="96" cy="96" r="45" fill="none" stroke="${S.lfg}" stroke-width="${S.ring}"/><circle cx="96" cy="96" r="15" fill="${S.lfg}"/>`;
     const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${S.l1}"/><stop offset="1" stop-color="${S.l2}"/></linearGradient></defs><rect width="192" height="192" rx="${rx}" fill="url(#g)"/>${inner}</svg>`;
     href='data:image/svg+xml,'+encodeURIComponent(svg)}
   const l=$('link[rel=icon]');if(l)l.href=href;
 }
 
 // theme
+function onColor(h){const n=parseInt(String(h).replace('#','').padEnd(6,'0').slice(0,6),16),r=n>>16,g=n>>8&255,b=n&255;return (.299*r+.587*g+.114*b)>150?'#1a1712':'#ffffff'}
 function applyTheme(){
   const r=document.documentElement.style,L=S.mode==='light',set=(k,v)=>r.setProperty(k,v);
   set('--bg',S.c1);set('--a1',S.a1);set('--a2',S.a2);set('--a3',S.a3);
-  set('--g',`linear-gradient(135deg,${S.a1},${S.a2} 60%,${S.a3})`);
-  set('--fg',L?'#12131f':'#eef0ff');set('--mut',L?'#555a80':'#9ba0c9');
+  set('--g',S.a1);set('--onA',onColor(S.a1));
+  set('--fg',L?'#201c16':'#efe9dd');set('--mut',L?'#6b6355':'#a39b8c');
   const gl=S.glass/100;
-  set('--s1',L?`rgba(255,255,255,${.3+gl*2})`:`rgba(255,255,255,${.02+gl})`);
-  set('--s2',L?'rgba(0,0,0,.07)':`rgba(255,255,255,${.04+gl*1.9})`);
-  set('--ln',L?'rgba(0,0,0,.13)':'rgba(255,255,255,.11)');
-  set('--pop',L?'#ffffff':'#14152b');set('--hdr',L?'rgba(255,255,255,.72)':'rgba(10,11,24,.72)');set('--link',L?'#4338ca':'#a5b4fc');
+  set('--s1',L?'rgba(255,255,255,.6)':`rgba(255,246,230,${.02+gl})`);
+  set('--s2',L?'rgba(70,45,10,.08)':`rgba(255,246,230,${.04+gl*1.9})`);
+  set('--ln',L?'rgba(70,45,10,.17)':'rgba(255,246,230,.13)');
+  set('--pop',L?'#fffdf8':'#242019');set('--hdr',S.c1+'f2');set('--link',L?'#a04a08':'#f0b27a');
   set('--r',S.radius+'px');set('--spd',S.spd);set('--ff',FONTS[S.font]||FONTS.system);
   set('--lfg',S.lfg);set('--lrw',S.ring);set('--l1',S.l1);set('--l2',S.l2);
   r.fontSize=S.fs+'%';
@@ -361,7 +368,7 @@ function applyTheme(){
   stars.set(S.stars);
   document.body.classList.toggle('nologo',!S.logoAnim);
   const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=S.c1;
-  document.title=S.appName||'DropLink';$$('.appname').forEach(e=>e.textContent=S.appName||'DropLink');
+  document.title=S.appName||'CoreLink';$$('.appname').forEach(e=>e.textContent=S.appName||'CoreLink');
   refreshLogos();favicon();
 }
 let applyT;
@@ -384,9 +391,8 @@ const stars=(()=>{const cv=$('#stars'),x=cv.getContext('2d');let P=[],on=false,r
 
 // ---------- ui helpers ----------
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hidden'),3500)}
-function show(id){['home','pair','scan','app'].forEach(x=>$('#'+x).classList.toggle('hidden',x!==id))}
+function show(id){['login','pair','scan','app'].forEach(x=>$('#'+x).classList.toggle('hidden',x!==id))}
 function sheet(t,b,btns){$('#sh-t').textContent=t;$('#sh-b').textContent=b;const bx=$('#sh-x');bx.innerHTML='';btns.forEach(([l,f,c])=>{const e=document.createElement('button');e.textContent=l;if(c)e.className=c;e.onclick=()=>{$('#sheet').classList.add('hidden');f&&f()};bx.appendChild(e)});$('#sheet').classList.remove('hidden')}
-document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const r=b.getBoundingClientRect(),s=document.createElement('u'),d=Math.max(r.width,r.height)*2;s.className='rpl';s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.appendChild(s);setTimeout(()=>s.remove(),620)});
 function celebrate(){const e=$('#cele');e.innerHTML='<svg viewBox="0 0 100 100" width="120"><circle cx="50" cy="50" r="45" class="cc" transform="rotate(-90 50 50)"/><path d="M30 52l14 14 27-30" class="ck"/></svg><div>Connected</div>';e.classList.remove('hidden');setTimeout(()=>e.classList.add('hidden'),1700)}
 const fmt=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(2)+' GB';
 const dur=s=>{s=Math.round(s);const h=s/3600|0,m=(s%3600)/60|0;return h?h+'h '+m+'m':m?m+'m':s+'s'};
@@ -422,13 +428,50 @@ function ice(){
 }
 function boot(){
   const h=location.hash,m=h.match(/join=([\w-]+)/),k=h.match(/[#&]k=(\w+)/);
-  if(m){LS.set('dl_role','guest');LS.set('dl_host',m[1]);if(k)LS.set('dl_key',k[1]);else LS.del('dl_key');role='guest';hostId=m[1];key=k?k[1]:null;history.replaceState(null,'',location.pathname)}
+  if(m){LS.set('dl_role','guest');LS.set('dl_host',m[1]);if(k)LS.set('dl_key',k[1]);else LS.del('dl_key');LS.set('dl_user','(linked by QR)');role='guest';hostId=m[1];key=k?k[1]:null;history.replaceState(null,'',location.pathname)}
   try{const l=JSON.parse(LS.get('dl_last')||'null');if(l){peerName=l.name||'';renderStatus(l,1)}}catch{}
   chat.forEach(r=>{const el=addMsg(r);if(r.q){el.classList.add('q');outbox.push({rec:r,el})}});
   if(typeof Peer==='undefined'&&role)toast('Could not load the connection library. Check your internet.');
-  if(role==='host')startHost();else if(role==='guest'&&hostId)startGuest();else show('home');
-  setTimeout(()=>$('#splash').classList.add('out'),1200);setTimeout(()=>$('#splash').remove(),1800);
+  if(!LS.get('dl_user')){role=hostId=key=null;showLogin()}
+  else if(role==='host')startHost();else if(role==='guest'&&hostId)startGuest();else showLogin();
+  setTimeout(()=>$('#splash').classList.add('out'),600);setTimeout(()=>$('#splash').remove(),1100);
 }
+
+// ---------- sign in: every name + password opens its own private room ----------
+async function derive(user,pass){
+  const enc=new TextEncoder(),base=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveBits']);
+  const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('corelink/v1/'+user.trim().toLowerCase()),iterations:120000},base,256));
+  const hex=[...bits].map(b=>b.toString(16).padStart(2,'0')).join('');
+  return{id:'cl-'+hex.slice(0,24),key:hex.slice(32,64)};
+}
+let lgRole=LS.get('dl_pick')||(/android|iphone|ipad|mobile/i.test(navigator.userAgent)?'guest':'host');
+function pickRole(r){
+  lgRole=r;LS.set('dl_pick',r);$$('#lgRole button').forEach(b=>b.classList.toggle('on',b.dataset.r===r));
+  $('#lgScan').classList.toggle('hidden',r!=='guest');
+  if(r==='guest'&&typeof Peer!=='undefined')prewarm(); // open the line while the person is still typing
+}
+function showLogin(){show('login');const u=LS.get('dl_lastuser');if(u&&!$('#lgUser').value)$('#lgUser').value=u;pickRole(lgRole);setTimeout(()=>{try{($('#lgUser').value?$('#lgPass'):$('#lgUser')).focus()}catch{}},50)}
+async function doLogin(e){
+  e&&e.preventDefault();
+  const u=$('#lgUser').value.trim(),p=$('#lgPass').value,msg=$('#lgMsg'),btn=$('#bLogin');
+  const bad=t=>{msg.textContent=t;msg.classList.add('err')};msg.classList.remove('err');msg.textContent='';
+  if(u.length<2)return bad('Type your name (at least 2 characters).');
+  if(p.length<6)return bad('Password needs at least 6 characters.');
+  if(!(window.crypto&&crypto.subtle))return bad('This page must be opened over https to sign in.');
+  if(typeof Peer==='undefined')return bad('The connection library did not load. Check your internet and reload.');
+  btn.disabled=true;btn.textContent='Opening your room…';
+  try{
+    const r=await derive(u,p);
+    LS.set('dl_user',u);LS.set('dl_lastuser',u);LS.set('dl_key',r.key);key=r.key;
+    askNotif();unlockAudio();
+    if(lgRole==='host'){LS.set('dl_role','host');LS.set('dl_id',r.id);startHost()}
+    else{LS.set('dl_role','guest');LS.set('dl_host',r.id);hostId=r.id;role='guest';denied=false;tries=0;startGuest()}
+    $('#lgPass').value='';
+  }catch{bad('Could not sign in. Try again.')}
+  btn.disabled=false;btn.textContent='Sign in';
+}
+$('#lgForm').addEventListener('submit',doLogin);
+$$('#lgRole button').forEach(b=>b.onclick=()=>pickRole(b.dataset.r));
 function prep(){document.body.dataset.role=role;$('#bQR').classList.toggle('hidden',role!=='host');$('#tabDev').textContent=role==='host'?'Phone':'PC';$('#bRing .lbl').textContent=role==='host'?'Ring phone':'Ring PC'}
 
 // PC (host)
@@ -438,15 +481,15 @@ function startHost(){
   role='host';LS.set('dl_role','host');
   let id=LS.get('dl_id');if(!id){id='dl-'+rid(14);LS.set('dl_id',id)}
   if(!key){key=rid(16);LS.set('dl_key',key)}
-  prep();if(LS.get('dl_paired')&&!(conn&&conn.open)){show('app');setPresence('off')}
+  prep();if((LS.get('dl_paired')||LS.get('dl_user'))&&!(conn&&conn.open)){show('app');setPresence('wait','Waiting for your phone…')}
   try{peer&&peer.destroy()}catch{}
   peer=new Peer(id,ice());
-  peer.on('open',()=>{tries=0;hostFails=0;showQR();if(!LS.get('dl_paired')&&!(conn&&conn.open))show('pair')});
+  peer.on('open',()=>{tries=0;hostFails=0;showQR();if(!LS.get('dl_paired')&&!LS.get('dl_user')&&!(conn&&conn.open))show('pair')});
   peer.on('connection',setup);
   peer.on('call',onCall);
   peer.on('disconnected',reco);
   peer.on('error',e=>{
-    if(e.type==='unavailable-id'){if(++hostFails===10)toast('Still waiting to take over your PC link. Is DropLink open in another tab?');setTimeout(startHost,2000)}
+    if(e.type==='unavailable-id'){if(++hostFails===10)toast('Still waiting to take over your PC link. Is CoreLink open in another tab?');setTimeout(startHost,1200)}
     else reco();
   });
 }
@@ -468,17 +511,17 @@ function startGuest(){
 }
 function tick(){
   clearTimeout(retryT);if(role!=='guest'||!hostId||denied||(conn&&conn.open))return;
-  retryT=setTimeout(tick,Math.min(350*1.4**tries++,3500));
+  retryT=setTimeout(tick,Math.min(300*1.35**tries++,2000));
   if(!peer||peer.destroyed)return startGuest();
   if(peer.disconnected){try{peer.reconnect()}catch{}return}
   if(!peer.open)return;
-  if(pend&&!pend.open&&Date.now()-pend.t0<6000)return;
+  if(pend&&!pend.open&&Date.now()-pend.t0<4500)return;
   try{pend&&pend.close()}catch{}
   pend=peer.connect(hostId,{reliable:true});pend.t0=Date.now();pend.ok=1;setup(pend);
 }
 const wakeUp=()=>{tries=0;if(role==='guest')tick();else if(role==='host'){if(!peer||peer.destroyed)startHost();else if(peer.disconnected)reco()}};
 addEventListener('online',()=>{toast('Back online. Reconnecting…');ipT=0;wakeUp()});
-addEventListener('offline',()=>toast('You are offline. DropLink will reconnect by itself.'));
+addEventListener('offline',()=>toast('You are offline. CoreLink will reconnect by itself.'));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeUp()});
 addEventListener('focus',wakeUp);addEventListener('pageshow',wakeUp);
 addEventListener('pagehide',e=>{if(!e.persisted)try{peer&&peer.destroy()}catch{}});
@@ -640,7 +683,7 @@ function sendStatus(force){
 function renderMine(s){
   s=s||mkStatus();
   rows($('#mine'),[
-    ['Battery',!S.shBat?'not shared':bat?s.battery+'%'+(s.charging?' ⚡':''):'not available here'],
+    ['Battery',!S.shBat?'not shared':bat?s.battery+'%'+(s.charging?' (charging)':''):'not available here'],
     ['Network',!S.shNet?'not shared':(s.online?(s.net||s.eff||'online'):'offline')+(s.speed?' · '+s.speed+' Mbps':'')],
     ['Public IP',!S.shIP?'not shared':s.ip?s.ip+(s.city?' · '+s.city:''):'looking up…'],
     ['Location',!S.shLoc?'not shared':s.lat!=null?s.lat.toFixed(5)+', '+s.lng.toFixed(5):geoErr||'waiting… (allow location)'],
@@ -658,7 +701,7 @@ function renderStatus(s,cached){
   $('#bpct').textContent=b==null?'—':b+'%';
   gv.style.strokeDashoffset=213.6*(1-(b||0)/100);
   gv.style.stroke=b==null?'var(--mut)':s.charging?'var(--a3)':b<=15?'var(--bad)':b<=40?'var(--warn)':'var(--ok)';
-  $('#bsub').textContent=b==null?'Not available on that device/browser':s.charging?'⚡ Charging'+(s.ct?' · '+dur(s.ct)+' to full':''):(s.dt?dur(s.dt)+' left':'On battery');
+  $('#bsub').textContent=b==null?'Not available on that device/browser':s.charging?'Charging'+(s.ct?' · '+dur(s.ct)+' to full':''):(s.dt?dur(s.dt)+' left':'On battery');
   $('#gauge').classList.toggle('chg',!!s.charging);
   rows($('#nets'),[['Status',s.online===false?'Offline':'Online'],['Type',s.net?String(s.net).toUpperCase():s.eff?s.eff.toUpperCase():null],['Speed',s.speed?s.speed+' Mbps':null],['Latency',s.nrtt?s.nrtt+' ms':null],['Data saver',s.save?'On':null],['Public IP',s.ip],['Provider',s.isp],['City',s.city]]);
   if(s.lat!=null){
@@ -669,7 +712,7 @@ function renderStatus(s,cached){
       f.src='https://www.openstreetmap.org/export/embed.html?bbox='+[s.lng-d,s.lat-d*.75,s.lng+d,s.lat+d*.75].join('%2C')+'&layer=mapnik&marker='+s.lat+'%2C'+s.lng;f.classList.remove('hidden')}
   }else{$('#l').textContent='Not shared yet… (allow location on that device)'}
   rows($('#devs'),[['Platform',s.plat],['Browser',s.br],['CPU cores',s.cores],['Memory',s.mem?'~'+s.mem+' GB':null],['Screen',s.scr],['Time zone',s.tz],['Language',s.lang],['App running',s.up!=null?dur(s.up/1000):null]]);
-  if(s.sq){$('#stt').textContent=fmt(s.su)+' of '+fmt(s.sq)+' used by DropLink';$('#sti').style.width=Math.max(1,s.su/s.sq*100)+'%'}else{$('#stt').textContent='—';$('#sti').style.width='0'}
+  if(s.sq){$('#stt').textContent=fmt(s.su)+' of '+fmt(s.sq)+' used by CoreLink';$('#sti').style.width=Math.max(1,s.su/s.sq*100)+'%'}else{$('#stt').textContent='—';$('#sti').style.width='0'}
 }
 setInterval(()=>{const lv=$('#lv');if(!lastSt||!lastSt.rx){lv.textContent='—';lv.classList.remove('on');return}
   const a=Math.round((Date.now()-lastSt.rx)/1000),live=document.body.dataset.s==='on'&&a<20;
@@ -732,7 +775,7 @@ $('#bScreen').onclick=async()=>{
 };
 $('#bShare').onclick=()=>{const t=$('#sendTxt').value.trim();if(t&&send({t:'cmd',c:'share',text:t})){$('#sendTxt').value='';toast('Sent')}};
 $('#bSnap').onclick=()=>{const v=$('#rv');if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
-  c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='droplink-'+Date.now()+'.png';a.click()})};
+  c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='corelink-'+Date.now()+'.png';a.click()})};
 $('#bRvClose').onclick=()=>{if(role==='host'&&camOnF){send({t:'cmd',c:'camoff'},1);camOn(false)}setView(false)};
 $('#bCamStop').onclick=stopCam;
 
@@ -773,22 +816,22 @@ const TABS=[
  ['Logo',[G('logoStyle','Logo style',[['radar','Radar'],['orbit','Orbit'],['pulse','Pulse'],['link','Link'],['text','Letter'],['image','My picture']]),
   G('logoShape','Shape',[['squircle','Rounded'],['circle','Circle'],['square','Square'],['none','None']]),
   C('l1','Logo colour 1'),C('l2','Logo colour 2'),C('lfg','Symbol colour'),R('ring','Symbol thickness',6,26,1),
-  X('logoText','Letter / emoji (up to 3)','D'),I('logo','Logo picture'),W('logoAnim','Animate logo'),
+  X('logoText','Letter / emoji (up to 3)','C'),I('logo','Logo picture'),W('logoAnim','Animate logo'),
   T('The logo shows in the splash screen, header and menu, and sets the browser tab icon. The installed app icon on your home screen comes from icon-192.png / icon-512.png: replace those files and reinstall to change it.')]],
- ['App',[X('appName','App name','DropLink'),X('devName','This device’s name (shown on the other device)','PC / Phone'),W('sound','Sounds'),W('vib','Vibration'),W('notif','Desktop / phone notifications'),W('clip','Sync clipboard automatically (when you switch back to this app)'),W('alerts','Low battery & offline alerts'),W('dnd','Do Not Disturb schedule (mutes sounds & popups)'),{t:'time',k:'dndFrom',l:'DND from'},{t:'time',k:'dndTo',l:'DND until'},
+ ['App',[X('appName','App name','CoreLink'),X('devName','This device’s name (shown on the other device)','PC / Phone'),W('sound','Sounds'),W('vib','Vibration'),W('notif','Desktop / phone notifications'),W('clip','Sync clipboard automatically (when you switch back to this app)'),W('alerts','Low battery & offline alerts'),W('dnd','Do Not Disturb schedule (mutes sounds & popups)'),{t:'time',k:'dndFrom',l:'DND from'},{t:'time',k:'dndTo',l:'DND until'},
   W('wake','Keep this screen on (recommended on the phone)'),G('every','Send status every',[[2,'2 s'],[5,'5 s'],[10,'10 s'],[30,'30 s']])]],
  ['Share',[T('Choose what this device shares with the other one.'),W('shBat','Battery'),W('shLoc','Location'),W('shNet','Network type & speed'),W('shIP','Public IP, provider & city'),W('shDev','Device info & storage')]],
- ['Connection',[T('DropLink uses a direct peer-to-peer link when it can. If a network blocks that (some mobile data / office Wi‑Fi), it falls back to a relay. A free public relay is built in, but it can be slow or rate-limited; for rock-solid links add your own free TURN server (for example from metered.ca or Cloudflare).'),
+ ['Connection',[T('CoreLink uses a direct peer-to-peer link when it can. If a network blocks that (some mobile data / office Wi‑Fi), it falls back to a relay. A free public relay is built in, but it can be slow or rate-limited; for rock-solid links add your own free TURN server (for example from metered.ca or Cloudflare).'),
   X('turnUrl','Custom TURN URL(s), comma separated','turn:your.server:3478'),X('turnUser','TURN username',''),X('turnPass','TURN password','',1),W('relay','Always use relay (most reliable, a bit slower)'),
   B('Apply & reconnect',()=>{hardReset();toast('Reconnecting…')}),T('Changing TURN or relay settings needs “Apply & reconnect”.')]],
- ['Data',[B('Test notification',()=>notify('DropLink','This is a test notification'),'sec'),B('Export settings',exportSet,'sec'),B('Import settings',importSet,'sec'),B('Clear chat history',()=>{chat=[];outbox=[];saveChat();$('#msgs').innerHTML='';toast('Chat cleared')},'sec'),
+ ['Data',[B('Test notification',()=>notify('CoreLink','This is a test notification'),'sec'),B('Export settings',exportSet,'sec'),B('Import settings',importSet,'sec'),B('Clear chat history',()=>{chat=[];outbox=[];saveChat();$('#msgs').innerHTML='';toast('Chat cleared')},'sec'),
   B('Reset appearance',()=>{RESET_KEYS.forEach(k=>S[k]=DEF[k]);IMG.bg=IMG.logo=null;idb.set('bg',null);idb.set('logo',null);changed('x');renderSet();toast('Appearance reset')},'sec'),
   B('Reload app / check for updates',async()=>{try{const r=await navigator.serviceWorker.getRegistration();r&&await r.update()}catch{}location.reload()},'sec'),
-  B('Unpair this device',()=>{if(!confirm('Unpair this device? You will need to scan a new QR code.'))return;['dl_role','dl_host','dl_id','dl_key','dl_paired','dl_seen','dl_last','dl_chat'].forEach(LS.del);try{peer&&peer.destroy()}catch{}location.reload()},'bad')]]
+  T('Signing out wipes this device’s room, chat history and last-seen data. You will type your name and password again to come back.'),B('Sign out',()=>{if(!confirm('Sign out of this device?'))return;['dl_role','dl_host','dl_id','dl_key','dl_paired','dl_seen','dl_last','dl_chat','dl_user'].forEach(LS.del);try{peer&&peer.destroy()}catch{}location.reload()},'bad')]]
 ];
 let setTab=0;
 function hardReset(){try{peer&&peer.destroy()}catch{}peer=null;conn=null;pend=null;tries=0;denied=false;if(role==='host')startHost();else if(role==='guest'&&hostId)startGuest()}
-function exportSet(){const b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='droplink-settings.json';a.click()}
+function exportSet(){const b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='corelink-settings.json';a.click()}
 function importSet(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const j=JSON.parse(await i.files[0].text());Object.assign(S,DEF,j);changed('x');renderSet();toast('Settings imported')}catch{toast('That file is not a settings file')}};i.click()}
 function btn(l,f,c){const b=document.createElement('button');b.textContent=l;if(c)b.className=c;b.onclick=f;return b}
 function ctl(f){
@@ -816,7 +859,7 @@ function renderSet(){
   TABS.forEach(([n],i)=>tabs.appendChild(btn(n,()=>{setTab=i;body.scrollTop=0;renderSet()},'sec'+(i===setTab?' on':''))));
   const [name,fields]=TABS[setTab];
   if(name==='Look'){const ch=document.createElement('div');ch.className='chips';
-    Object.keys(PRESETS).forEach(n=>{const p=PRESETS[n],b=btn(n,()=>{Object.assign(S,{mode:'dark',bgMode:'gradient',aurora:true,dim:20},p,{preset:n});changed('x');renderSet()});b.className='chip'+(S.preset===n?' on':'');b.style.background=`linear-gradient(135deg,${p.c1},${p.c2} 55%,${p.c3})`;b.style.boxShadow=`inset 0 -18px 0 -8px ${p.a1}`;ch.appendChild(b)});body.appendChild(ch)}
+    Object.keys(PRESETS).forEach(n=>{const p=PRESETS[n],b=btn(n,()=>{Object.assign(S,{mode:'dark',bgMode:'solid',aurora:false,dim:0},p,{preset:n});changed('x');renderSet()});b.className='chip'+(S.preset===n?' on':'');b.style.background=`linear-gradient(135deg,${p.c1},${p.c2} 55%,${p.c3})`;b.style.boxShadow=`inset 0 -18px 0 -8px ${p.a1}`;ch.appendChild(b)});body.appendChild(ch)}
   if(name==='Logo'){const pv=document.createElement('div');pv.className='prev';pv.dataset.logo=96;body.appendChild(pv)}
   fields.forEach(f=>body.appendChild(ctl(f)));
   refreshLogos();body.scrollTop=st;
@@ -828,12 +871,11 @@ $$('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 $('#gear').onclick=()=>{renderSet();$('#set').classList.remove('hidden')};
 $('#bSetDone').onclick=()=>$('#set').classList.add('hidden');
 $('#set').addEventListener('pointerdown',e=>{if(e.target.id==='set')$('#set').classList.add('hidden')});
-$('#bPC').onclick=()=>{if(typeof Peer==='undefined')return toast('Check your internet connection.');askNotif();startHost()};
-$('#bPhone').onclick=startScan;
-$('#bScanBack').onclick=()=>{stopScan();show('home')};
-$('#bPaste').onclick=()=>{const v=$('#paste').value,m=v.match(/join=([\w-]+)/),k=v.match(/[#&?]k=(\w+)/);if(m)pairWith(m[1],k&&k[1]);else toast('That is not a DropLink pairing link')};
+$('#bScanBack').onclick=()=>{stopScan();showLogin()};
+$('#lgScan').onclick=startScan;
+$('#bPaste').onclick=()=>{const v=$('#paste').value,m=v.match(/join=([\w-]+)/),k=v.match(/[#&?]k=(\w+)/);if(m)pairWith(m[1],k&&k[1]);else toast('That is not a CoreLink pairing link')};
 $('#bCopy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(pairUrl()).then(()=>toast('Link copied'))};
-if(navigator.share){$('#bShareLink').classList.remove('hidden');$('#bShareLink').onclick=()=>navigator.share({title:'DropLink',url:pairUrl()}).catch(()=>{})}
+if(navigator.share){$('#bShareLink').classList.remove('hidden');$('#bShareLink').onclick=()=>navigator.share({title:'CoreLink',url:pairUrl()}).catch(()=>{})}
 $('#bQR').onclick=()=>{$('#bPairBack').classList.remove('hidden');show('pair')};
 $('#bPairBack').onclick=()=>show('app');
 $('#bSend').onclick=sendChat;

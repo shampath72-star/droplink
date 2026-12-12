@@ -1,4 +1,4 @@
-const C = 'droplink-v9';
+const C = 'corelink-v10';
 const ASSETS = ['./', './index.html', './extras.js', './ui.css', './manifest.json', './icon-192.png', './icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js',
   'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
@@ -56,7 +56,7 @@ self.addEventListener('notificationclick', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'DropLink', {
+  e.waitUntil(self.registration.showNotification(d.title || 'CoreLink', {
     body: d.body || 'New message', icon: 'icon-192.png', badge: 'icon-192.png',
     tag: d.tag || 'dl-' + Date.now(), renotify: true, vibrate: [120, 60, 120]
   }));

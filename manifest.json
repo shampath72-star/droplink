@@ -1,14 +1,14 @@
 {
   "id": "./",
-  "name": "DropLink",
-  "short_name": "DropLink",
+  "name": "CoreLink",
+  "short_name": "CoreLink",
   "description": "Connect your phone and PC: chat, files, photos, battery, network and location.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0a0b18",
-  "theme_color": "#0a0b18",
+  "background_color": "#181613",
+  "theme_color": "#181613",
   "icons": [
     {
       "src": "icon-192.png",
