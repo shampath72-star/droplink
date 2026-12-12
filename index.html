@@ -297,7 +297,7 @@ const SKEYS=['dl_user','dl_role','dl_host','dl_id','dl_key','dl_paired'];
 function snap(acct){const k={};SKEYS.forEach(x=>k[x]=RAW.get(x));return{acct,user:RAW.get('dl_lastuser'),keys:k}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
 (function(){let tried;try{tried=sessionStorage.getItem('cl_rst')}catch{}
- if(RAW.get('dl_user')||tried)return;try{sessionStorage.setItem('cl_rst','1')}catch{}
+ if(RAW.get('dl_user')||RAW.get('dl_host')||RAW.get('dl_id')||tried)return;try{sessionStorage.setItem('cl_rst','1')}catch{}
  SESS.get().then(v=>{if(v&&v.acct){Object.entries(v.keys||{}).forEach(([k,x])=>x!=null&&RAW.set(k,x));RAW.set('cl_cur',v.acct);if(v.user)RAW.set('dl_lastuser',v.user);location.reload()}})})();
 const ACCT=RAW.get('cl_cur')||'',PER=['dl_role','dl_host','dl_id','dl_key','dl_paired','dl_last','dl_seen','dl_chat','dl_user'];
 const LS=RAW; // plain keys, same as DropLink. Only ONE account's data lives in them at a time; others are stashed.
@@ -459,8 +459,9 @@ function boot(){
   histRestore();
   chat.forEach(r=>{const el=addMsg(r);if(r.q){el.classList.add('q');outbox.push({rec:r,el})}});
   if(typeof Peer==='undefined'&&role)toast('Could not load the connection library. Check your internet.');
-  if(LS.get('dl_user')&&ACCT)SESS.set(snap(ACCT));
-  if(!LS.get('dl_user')){role=hostId=key=null;showLogin()}
+  if((LS.get('dl_user')||LS.get('dl_host')||LS.get('dl_id'))&&ACCT)SESS.set(snap(ACCT));
+  const has=LS.get('dl_user')||(role==='host'&&LS.get('dl_id'))||(role==='guest'&&hostId);
+  if(!has){role=hostId=key=null;showLogin()}
   else if(role==='host')startHost();else if(role==='guest'&&hostId)startGuest();else showLogin();
   setTimeout(()=>$('#splash').classList.add('out'),600);setTimeout(()=>$('#splash').remove(),1100);
 }
@@ -847,7 +848,7 @@ $('#bCamStop').onclick=stopCam;
 // QR scanner (phone)
 let scanning=false,stream=null;
 function stopScan(){scanning=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
-function pairWith(id,k){LS.set('dl_role','guest');LS.set('dl_host',id);if(k)LS.set('dl_key',k);else LS.del('dl_key');hostId=id;key=k||null;denied=false;tries=0;stopScan();startGuest()}
+function pairWith(id,k){const A='qr'+String(id).slice(-10);switchAcct(A);LS.set('dl_role','guest');LS.set('dl_host',id);LS.set('dl_user','(linked by QR)');LS.del('dl_paired');if(k)LS.set('dl_key',k);else LS.del('dl_key');RAW.set('cl_cur',A);stopScan();SESS.set(snap(A)).then(()=>{if(ACCT!==A){location.reload();return}hostId=id;key=k||null;denied=false;tries=0;role='guest';startGuest()})}
 const loadJsQR=()=>window.jsQR?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)});
 async function startScan(){
   unlockAudio();askNotif();show('scan');$('#scanmsg').textContent='';prewarm();
