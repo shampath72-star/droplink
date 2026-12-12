@@ -289,6 +289,16 @@ body:not([data-s=on]) .needs{opacity:.35;pointer-events:none}
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const RAW={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}},del:k=>{try{localStorage.removeItem(k)}catch{}}};
+const SESS={db(){return new Promise((res,rej)=>{try{const r=indexedDB.open('cl_session',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>res(r.result);r.onerror=()=>rej()}catch(e){rej()}})},
+ async get(){try{const d=await this.db();return await new Promise(r=>{const q=d.transaction('s').objectStore('s').get('sess');q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch{return null}},
+ async set(v){try{const d=await this.db();await new Promise(r=>{const t=d.transaction('s','readwrite');t.objectStore('s').put(v,'sess');t.oncomplete=t.onerror=t.onabort=()=>r()})}catch{}},
+ async del(){try{const d=await this.db();await new Promise(r=>{const t=d.transaction('s','readwrite');t.objectStore('s').delete('sess');t.oncomplete=t.onerror=t.onabort=()=>r()})}catch{}}};
+const SKEYS=['dl_user','dl_role','dl_host','dl_id','dl_key','dl_paired'];
+function snap(acct){const k={};SKEYS.forEach(x=>k[x]=RAW.get('a'+acct+'_'+x));return{acct,user:RAW.get('dl_lastuser'),keys:k}}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
+(function(){let tried;try{tried=sessionStorage.getItem('cl_rst')}catch{}
+ if(RAW.get('cl_acct')||tried)return;try{sessionStorage.setItem('cl_rst','1')}catch{}
+ SESS.get().then(v=>{if(v&&v.acct){Object.entries(v.keys||{}).forEach(([k,x])=>x!=null&&RAW.set('a'+v.acct+'_'+k,x));RAW.set('cl_acct',v.acct);if(v.user)RAW.set('dl_lastuser',v.user);location.reload()}})})();
 const ACCT=RAW.get('cl_acct')||'',PER=['dl_role','dl_host','dl_id','dl_key','dl_paired','dl_last','dl_seen','dl_chat','dl_user'];
 const pk=k=>PER.includes(k)||k.startsWith('dl_chat_')?(ACCT?'a'+ACCT+'_'+k:'x_'+k):k;
 const LS={get:k=>RAW.get(pk(k)),set:(k,v)=>RAW.set(pk(k),v),del:k=>RAW.del(pk(k))};
@@ -440,11 +450,12 @@ function ice(){
 }
 function boot(){
   const h=location.hash,m=h.match(/join=([\w-]+)/),k=h.match(/[#&]k=(\w+)/);
-  if(m){const A='qr'+m[1].slice(-10),P='a'+A+'_';RAW.set(P+'dl_role','guest');RAW.set(P+'dl_host',m[1]);RAW.set(P+'dl_user','(linked by QR)');if(k)RAW.set(P+'dl_key',k[1]);else RAW.del(P+'dl_key');RAW.del(P+'dl_paired');RAW.set('cl_acct',A);history.replaceState(null,'',location.pathname);if(ACCT!==A){location.reload();return}role='guest';hostId=m[1];key=k?k[1]:null}
+  if(m){const A='qr'+m[1].slice(-10),P='a'+A+'_';RAW.set(P+'dl_role','guest');RAW.set(P+'dl_host',m[1]);RAW.set(P+'dl_user','(linked by QR)');if(k)RAW.set(P+'dl_key',k[1]);else RAW.del(P+'dl_key');RAW.del(P+'dl_paired');RAW.set('cl_acct',A);history.replaceState(null,'',location.pathname);if(ACCT!==A){SESS.set(snap(A)).then(()=>location.reload());return}role='guest';hostId=m[1];key=k?k[1]:null}
   try{const l=JSON.parse(LS.get('dl_last')||'null');if(l){peerName=l.name||'';renderStatus(l,1)}}catch{}
   histRestore();
   chat.forEach(r=>{const el=addMsg(r);if(r.q){el.classList.add('q');outbox.push({rec:r,el})}});
   if(typeof Peer==='undefined'&&role)toast('Could not load the connection library. Check your internet.');
+  if(LS.get('dl_user')&&ACCT)SESS.set(snap(ACCT));
   if(!LS.get('dl_user')){role=hostId=key=null;showLogin()}
   else if(role==='host')startHost();else if(role==='guest'&&hostId)startGuest();else showLogin();
   setTimeout(()=>$('#splash').classList.add('out'),600);setTimeout(()=>$('#splash').remove(),1100);
@@ -479,12 +490,11 @@ async function doLogin(e){
     if(rec){ if(JSON.parse(rec).ver!==r.ver)return bad('Wrong password for this email.'); }
     else if(lgRole==='host'&&lgMode==='in')return bad('No account for this email on this PC yet. Tap “Make one”.');
     else if(lgRole==='host')RAW.set('cl_acc_'+r.acct,JSON.stringify({ver:r.ver,made:Date.now()}));
-    else RAW.set('cl_acc_'+r.acct,JSON.stringify({ver:r.ver,made:Date.now()}));
     RAW.set('dl_lastuser',u);RAW.set('cl_acct',r.acct);
     const P='a'+r.acct+'_';RAW.set(P+'dl_user',u);RAW.set(P+'dl_key',r.key);RAW.set(P+'dl_role',lgRole);
     RAW.del(P+'dl_paired');
     if(lgRole==='host')RAW.set(P+'dl_id',r.id);else RAW.set(P+'dl_host',r.id);
-    RAW.set('cl_showqr','1');location.reload();return;
+    RAW.set('cl_showqr','1');await SESS.set(snap(r.acct));location.reload();return;
   }catch{bad('Could not sign in. Try again.')}
 }
 $('#lgForm').addEventListener('submit',doLogin);
@@ -513,11 +523,12 @@ function startHost(){
 function reco(){if(!role)return;clearTimeout(reco.t);reco.t=setTimeout(()=>{if(!peer||peer.destroyed){role==='host'?startHost():startGuest();return}try{peer.reconnect()}catch{}},Math.min(300*2**tries++,4000))}
 
 // phone (guest)
+let unav=0;
 function bindGuest(p){
   p.on('open',()=>{tries=0;tick()});
   p.on('call',onCall);
   p.on('disconnected',reco);
-  p.on('error',e=>{if(e.type==='peer-unavailable'){pend=null;if(!(conn&&conn.open))setPresence('off')}else if(e.type!=='disconnected')reco()});
+  p.on('error',e=>{if(e.type==='peer-unavailable'){pend=null;unav=(unav||0)+1;if(unav===4&&!LS.get('dl_paired'))toast('No PC found for this email and password. Check them, and make sure your PC is signed in.');if(!(conn&&conn.open))setPresence('off')}else if(e.type!=='disconnected')reco()});
 }
 function prewarm(){if(peer&&!peer.destroyed&&peer._gp)return;try{peer&&peer.destroy()}catch{}try{peer=new Peer(ice());peer._gp=1;bindGuest(peer)}catch{}}
 function startGuest(){
@@ -545,7 +556,7 @@ addEventListener('pagehide',e=>{if(!e.persisted)try{peer&&peer.destroy()}catch{}
 setInterval(()=>{if(!role||(conn&&conn.open))return;if(role==='guest'&&!denied)tick();else if(role==='host'&&peer&&peer.disconnected)reco()},6000);
 
 // shared connection logic
-function promote(c){const o=conn;conn=c;pend=null;tries=0;lastRx=Date.now();clearTimeout(retryT);if(o&&o!==c&&!(window.DLX&&DLX.keep(o,c))){try{o.close()}catch{}}onUp(!!o)}
+function promote(c){unav=0;const o=conn;conn=c;pend=null;tries=0;lastRx=Date.now();clearTimeout(retryT);if(o&&o!==c&&!(window.DLX&&DLX.keep(o,c))){try{o.close()}catch{}}onUp(!!o)}
 function setup(c){
   c.on('open',()=>{if(role==='guest'||c.ok)promote(c);else setTimeout(()=>{if(!c.ok){try{c.close()}catch{}}},6000)});
   c.on('data',m=>{
@@ -866,7 +877,7 @@ const TABS=[
  ['Data',[B('Test notification',()=>notify('CoreLink','This is a test notification'),'sec'),B('Export settings',exportSet,'sec'),B('Import settings',importSet,'sec'),B('Clear file history',async()=>{if(!confirm('Remove all saved files and transfer history from this device?'))return;await CLH.wipe();$('#trs').innerHTML='<div class="mut">No transfers yet. Received files appear here with a Save button.</div>';toast('File history cleared')},'sec'),B('Clear chat history',()=>{chat=[];outbox=[];saveChat();$('#msgs').innerHTML='';toast('Chat cleared')},'sec'),
   B('Reset appearance',()=>{RESET_KEYS.forEach(k=>S[k]=DEF[k]);IMG.bg=IMG.logo=null;idb.set('bg',null);idb.set('logo',null);changed('x');renderSet();toast('Appearance reset')},'sec'),
   B('Reload app / check for updates',async()=>{try{const r=await navigator.serviceWorker.getRegistration();r&&await r.update()}catch{}location.reload()},'sec'),
-  T('Signing out only leaves your room. Your chat and files stay on this device and come back when you sign in with the same email.'),B('Sign out',()=>{if(!confirm('Sign out of this device?'))return;RAW.del('cl_acct');try{peer&&peer.destroy()}catch{}location.reload()},'bad')]]
+  T('Signing out only leaves your room. Your chat and files stay on this device and come back when you sign in with the same email.'),B('Sign out',()=>{if(!confirm('Sign out of this device?'))return;RAW.del('cl_acct');try{peer&&peer.destroy()}catch{}SESS.del().then(()=>location.reload())},'bad')]]
 ];
 let setTab=0;
 function hardReset(){try{peer&&peer.destroy()}catch{}peer=null;conn=null;pend=null;tries=0;denied=false;if(role==='host')startHost();else if(role==='guest'&&hostId)startGuest()}
