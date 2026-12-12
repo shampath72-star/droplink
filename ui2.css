@@ -172,3 +172,4 @@ nav .sbstat i.dot{margin:0;padding:0;width:9px;height:9px;min-width:9px;border-r
 #lgMode button.on{background:var(--a1);color:var(--lfg,#1a1712);border-color:transparent}
 .lgwrap .wave{animation-duration:14s!important;opacity:.35}
 button.big{border-radius:12px;letter-spacing:.01em}
+.fine#lgWarn{color:var(--a1)}

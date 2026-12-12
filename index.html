@@ -497,6 +497,18 @@ async function doLogin(e){
     RAW.set('cl_showqr','1');await SESS.set(snap(r.acct));location.reload();return;
   }catch{bad('Could not sign in. Try again.')}
 }
+
+// why a browser might forget the login: tell the person instead of failing silently
+(function(){
+  const w=[];let ok=true;try{localStorage.setItem('cl_t','1');ok=localStorage.getItem('cl_t')==='1';localStorage.removeItem('cl_t')}catch{ok=false}
+  if(!ok)w.push('This browser is blocking saved data (private tab or a strict privacy setting), so it cannot remember you. Open CoreLink in a normal Chrome or Safari tab.');
+  if(/FBAN|FBAV|Instagram|Line\/|MicroMessenger|Snapchat|Telegram|WhatsApp|GSA\/|; wv\)/i.test(navigator.userAgent))w.push('You are inside an app’s built-in browser, which forgets everything on close. Open the link in Chrome or Safari, then use Install app / Add to Home Screen.');
+  if(!/^https:|^http:\/\/(localhost|127\.)/.test(location.protocol+'//'+location.hostname))w.push('This page is not on https, so sign-in and saving cannot work properly.');
+  if(navigator.standalone===true)w.push('On iPhone the Home Screen app keeps its own storage, separate from Safari. Sign in once inside this app.');
+  const f=document.querySelector('#lgForm'),n=document.createElement('p');n.className='fine';n.id='lgWarn';
+  n.innerHTML=w.map(t=>'⚠ '+esc(t)).join('<br>')+(w.length?'<br>':'')+'<span style="opacity:.6">Opened at '+esc(location.origin)+'. If this address changes between visits, the app starts fresh each time.</span>';
+  f&&f.appendChild(n);
+})();
 $('#lgForm').addEventListener('submit',doLogin);
 $$('#lgRole button').forEach(b=>b.onclick=()=>pickRole(b.dataset.r));
 function prep(){document.body.dataset.role=role;$('#bQR').classList.toggle('hidden',role!=='host');$('#tabDev').textContent=role==='host'?'Phone':'PC';$('#bRing .lbl').textContent=role==='host'?'Ring phone':'Ring PC'}
