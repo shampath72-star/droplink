@@ -191,14 +191,14 @@ body:not([data-s=on]) .needs{opacity:.35;pointer-events:none}
   <div class="lgwrap">
     <form class="lgbox" id="lgForm" autocomplete="on">
       <h1 class="appname">CoreLink</h1>
-      <p class="lead">Sign in with the same name and password on your PC and your phone. Each login opens its own private room, and the two devices find each other by themselves.</p>
-      <label class="lf">Name<input type="text" id="lgUser" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40"></label>
-      <label class="lf">Password<input type="password" id="lgPass" name="password" autocomplete="current-password" maxlength="100"></label>
+      <p class="lead">Your files and chat live in a room that belongs to your email only. Nobody else’s login can open it.</p>
+      <label class="lf">Email<input type="email" id="lgUser" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="80" inputmode="email"></label>
+      <label class="lf">Password<input type="password" id="lgPass" name="password" autocomplete="current-password" maxlength="100"></label><div class="pick" id="lgMode"><button type="button" data-m="in" class="sec on">I have an account</button><button type="button" data-m="new" class="sec">Make one</button></div>
       <div class="lf">This device is my
         <div class="pick" id="lgRole"><button type="button" data-r="host" class="sec">PC</button><button type="button" data-r="guest" class="sec">Phone</button></div></div>
       <button class="big" id="bLogin" type="submit">Sign in</button>
       <div class="lgmsg" id="lgMsg" role="status"></div>
-      <p class="fine">New here? Pick a name and password. There is no sign-up. Use the exact same ones on your other device. A different password opens a different, empty room.</p>
+      <p class="fine">Every email gets its own private room. Make the account on your PC first, then sign in on your phone with the same email and password, or just scan the QR the PC shows.</p>
       <div class="row lglinks"><button type="button" class="link hidden" id="lgScan">Scan a QR from my PC instead</button><button type="button" class="link hidden" id="install">Install app</button></div>
       <div class="fine hidden" id="iosHint">iPhone: tap Share, then Add to Home Screen.</div>
     </form>
@@ -215,7 +215,7 @@ body:not([data-s=on]) .needs{opacity:.35;pointer-events:none}
   <div id="qr" class="mut">Getting your code…</div>
   <div style="max-width:380px">Signing in with the same name and password on your phone is the quickest way. If you would rather not type them there, scan this code with the phone’s camera instead.</div>
   <div id="pairurl" class="mut"></div>
-  <div class="row"><button class="sec" id="bCopy">Copy link</button><button class="sec hidden" id="bShareLink">Share link</button><button class="sec hidden" id="bPairBack">Back</button></div>
+  <div class="row"><button class="sec" id="bCopy">Copy link</button><button class="sec hidden" id="bShareLink">Share link</button><button id="bPairBack">Continue to my room</button></div>
 </div>
 
 <div id="scan" class="screen hidden">
@@ -288,7 +288,10 @@ body:not([data-s=on]) .needs{opacity:.35;pointer-events:none}
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const LS={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}},del:k=>{try{localStorage.removeItem(k)}catch{}}};
+const RAW={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}},del:k=>{try{localStorage.removeItem(k)}catch{}}};
+const ACCT=RAW.get('cl_acct')||'',PER=['dl_role','dl_host','dl_id','dl_key','dl_paired','dl_last','dl_seen','dl_chat','dl_user'];
+const pk=k=>PER.includes(k)||k.startsWith('dl_chat_')?(ACCT?'a'+ACCT+'_'+k:'x_'+k):k;
+const LS={get:k=>RAW.get(pk(k)),set:(k,v)=>RAW.set(pk(k),v),del:k=>RAW.del(pk(k))};
 const rid=n=>Array.from(crypto.getRandomValues(new Uint8Array(n||14)),b=>(b%36).toString(36)).join('');
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const T0=Date.now();
@@ -296,8 +299,8 @@ const T0=Date.now();
 // ---------- state ----------
 let role=LS.get('dl_role'),hostId=LS.get('dl_host'),key=LS.get('dl_key'),peer,conn,pend,retryT,tries=0,lastRx=0,lastSeen=LS.get('dl_seen'),
  outbox=[],otherPid,hostFails=0,unread=0,curCall,peerName='',rtt=null,denied=false,linkKind='',presT=null,ringOut=false,chat=[],geoErr='';
-const OWNER=()=>(LS.get('dl_lastuser')||'').trim().toLowerCase()||'_',BOOT_OWNER=OWNER(),CHATK=()=>'dl_chat_'+OWNER();
-try{chat=JSON.parse(LS.get(CHATK())||LS.get('dl_chat')||'[]')}catch{}
+const OWNER=()=>ACCT||'_',BOOT_OWNER=OWNER(),CHATK=()=>'dl_chat_'+OWNER();
+try{chat=JSON.parse(LS.get(CHATK())||'[]')}catch{}
 
 // ---------- settings ----------
 const DEF={v:2,preset:'ink',mode:'dark',bgMode:'solid',c1:'#181613',c2:'#181613',c3:'#181613',angle:135,dim:0,blur:0,
@@ -437,7 +440,7 @@ function ice(){
 }
 function boot(){
   const h=location.hash,m=h.match(/join=([\w-]+)/),k=h.match(/[#&]k=(\w+)/);
-  if(m){LS.set('dl_role','guest');LS.set('dl_host',m[1]);if(k)LS.set('dl_key',k[1]);else LS.del('dl_key');LS.set('dl_user','(linked by QR)');role='guest';hostId=m[1];key=k?k[1]:null;history.replaceState(null,'',location.pathname)}
+  if(m){const A='qr'+m[1].slice(-10),P='a'+A+'_';RAW.set(P+'dl_role','guest');RAW.set(P+'dl_host',m[1]);RAW.set(P+'dl_user','(linked by QR)');if(k)RAW.set(P+'dl_key',k[1]);else RAW.del(P+'dl_key');RAW.del(P+'dl_paired');RAW.set('cl_acct',A);history.replaceState(null,'',location.pathname);if(ACCT!==A){location.reload();return}role='guest';hostId=m[1];key=k?k[1]:null}
   try{const l=JSON.parse(LS.get('dl_last')||'null');if(l){peerName=l.name||'';renderStatus(l,1)}}catch{}
   histRestore();
   chat.forEach(r=>{const el=addMsg(r);if(r.q){el.classList.add('q');outbox.push({rec:r,el})}});
@@ -448,39 +451,41 @@ function boot(){
 }
 
 // ---------- sign in: every name + password opens its own private room ----------
-async function derive(user,pass){
-  const enc=new TextEncoder(),base=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveBits']);
-  const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('corelink/v1/'+user.trim().toLowerCase()),iterations:120000},base,256));
-  const hex=[...bits].map(b=>b.toString(16).padStart(2,'0')).join('');
-  return{id:'cl-'+hex.slice(0,24),key:hex.slice(32,64)};
+const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const hx=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function pb(pass,salt,bits){const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(pass),'PBKDF2',false,['deriveBits']);return hx(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode(salt),iterations:150000},k,bits||512))}
+async function derive(user,pass){ // room id + pairing key only come from this exact email AND password
+  const em=user.trim().toLowerCase(),h=await pb(pass,'corelink/v2/'+em,512);
+  return{id:'cl-'+h.slice(0,28),key:h.slice(32,64),acct:hx(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(em))).slice(0,16),ver:h.slice(64,96)};
 }
-let lgRole=LS.get('dl_pick')||(/android|iphone|ipad|mobile/i.test(navigator.userAgent)?'guest':'host');
+let lgRole=LS.get('dl_pick')||(/android|iphone|ipad|mobile/i.test(navigator.userAgent)?'guest':'host'),lgMode='in';
 function pickRole(r){
-  lgRole=r;LS.set('dl_pick',r);$$('#lgRole button').forEach(b=>b.classList.toggle('on',b.dataset.r===r));
+  lgRole=r;RAW.set('dl_pick',r);$$('#lgRole button').forEach(b=>b.classList.toggle('on',b.dataset.r===r));
   $('#lgScan').classList.toggle('hidden',r!=='guest');
-  if(r==='guest'&&typeof Peer!=='undefined')prewarm(); // open the line while the person is still typing
 }
-function showLogin(){show('login');const u=LS.get('dl_lastuser');if(u&&!$('#lgUser').value)$('#lgUser').value=u;pickRole(lgRole);setTimeout(()=>{try{($('#lgUser').value?$('#lgPass'):$('#lgUser')).focus()}catch{}},50)}
+$$('#lgMode button').forEach(b=>b.onclick=()=>{lgMode=b.dataset.m;$$('#lgMode button').forEach(x=>x.classList.toggle('on',x===b));$('#bLogin').textContent=lgMode==='new'?'Create account':'Sign in';$('#lgPass').autocomplete=lgMode==='new'?'new-password':'current-password'});
+function showLogin(){show('login');const u=RAW.get('dl_lastuser');if(u&&!$('#lgUser').value)$('#lgUser').value=u;pickRole(lgRole);setTimeout(()=>{try{($('#lgUser').value?$('#lgPass'):$('#lgUser')).focus()}catch{}},50)}
 async function doLogin(e){
   e&&e.preventDefault();
-  const u=$('#lgUser').value.trim(),p=$('#lgPass').value,msg=$('#lgMsg'),btn=$('#bLogin');
-  const bad=t=>{msg.textContent=t;msg.classList.add('err')};msg.classList.remove('err');msg.textContent='';
-  if(u.length<2)return bad('Type your name (at least 2 characters).');
-  if(p.length<6)return bad('Password needs at least 6 characters.');
+  const u=$('#lgUser').value.trim().toLowerCase(),p=$('#lgPass').value,msg=$('#lgMsg'),btn=$('#bLogin');
+  const bad=t=>{msg.textContent=t;msg.classList.add('err');btn.disabled=false;btn.textContent=lgMode==='new'?'Create account':'Sign in'};msg.classList.remove('err');msg.textContent='';
+  if(!EMAIL.test(u))return bad('That does not look like an email address.');
+  if(p.length<8)return bad('Password needs at least 8 characters.');
   if(!(window.crypto&&crypto.subtle))return bad('This page must be opened over https to sign in.');
   if(typeof Peer==='undefined')return bad('The connection library did not load. Check your internet and reload.');
-  btn.disabled=true;btn.textContent='Opening your room…';
+  btn.disabled=true;btn.textContent='Checking…';
   try{
-    const r=await derive(u,p);
-    LS.set('dl_user',u);LS.set('dl_lastuser',u);LS.set('dl_key',r.key);key=r.key;
-    if(BOOT_OWNER!=='_'&&BOOT_OWNER!==OWNER()){ // another person on this device: load their own chat and files
-      LS.set('dl_role',lgRole);if(lgRole==='host')LS.set('dl_id',r.id);else LS.set('dl_host',r.id);LS.del('dl_paired');location.reload();return}
-    askNotif();unlockAudio();
-    if(lgRole==='host'){LS.set('dl_role','host');LS.set('dl_id',r.id);startHost()}
-    else{LS.set('dl_role','guest');LS.set('dl_host',r.id);hostId=r.id;role='guest';denied=false;tries=0;startGuest()}
-    $('#lgPass').value='';
+    const r=await derive(u,p),rec=RAW.get('cl_acc_'+r.acct);
+    if(rec){ if(JSON.parse(rec).ver!==r.ver)return bad('Wrong password for this email.'); }
+    else if(lgRole==='host'&&lgMode==='in')return bad('No account for this email on this PC yet. Tap “Make one”.');
+    else if(lgRole==='host')RAW.set('cl_acc_'+r.acct,JSON.stringify({ver:r.ver,made:Date.now()}));
+    else RAW.set('cl_acc_'+r.acct,JSON.stringify({ver:r.ver,made:Date.now()}));
+    RAW.set('dl_lastuser',u);RAW.set('cl_acct',r.acct);
+    const P='a'+r.acct+'_';RAW.set(P+'dl_user',u);RAW.set(P+'dl_key',r.key);RAW.set(P+'dl_role',lgRole);
+    RAW.del(P+'dl_paired');
+    if(lgRole==='host')RAW.set(P+'dl_id',r.id);else RAW.set(P+'dl_host',r.id);
+    RAW.set('cl_showqr','1');location.reload();return;
   }catch{bad('Could not sign in. Try again.')}
-  btn.disabled=false;btn.textContent='Sign in';
 }
 $('#lgForm').addEventListener('submit',doLogin);
 $$('#lgRole button').forEach(b=>b.onclick=()=>pickRole(b.dataset.r));
@@ -491,12 +496,12 @@ const pairUrl=()=>location.origin+location.pathname+'#join='+LS.get('dl_id')+'&k
 function showQR(){const q=qrcode(0,'M');q.addData(pairUrl());q.make();$('#qr').innerHTML=q.createImgTag(6,8);$('#pairurl').textContent=pairUrl()}
 function startHost(){
   role='host';LS.set('dl_role','host');
-  let id=LS.get('dl_id');if(!id){id='dl-'+rid(14);LS.set('dl_id',id)}
-  if(!key){key=rid(16);LS.set('dl_key',key)}
+  let id=LS.get('dl_id');if(!id){return showLogin()}
+  if(!key)return showLogin();
   prep();if((LS.get('dl_paired')||LS.get('dl_user'))&&!(conn&&conn.open)){show('app');setPresence('wait','Waiting for your phone…')}
   try{peer&&peer.destroy()}catch{}
   peer=new Peer(id,ice());
-  peer.on('open',()=>{tries=0;hostFails=0;showQR();if(!LS.get('dl_paired')&&!LS.get('dl_user')&&!(conn&&conn.open))show('pair')});
+  peer.on('open',()=>{tries=0;hostFails=0;showQR();if(RAW.get('cl_showqr')==='1'&&!(conn&&conn.open))show('pair')});
   peer.on('connection',setup);
   peer.on('call',onCall);
   peer.on('disconnected',reco);
@@ -861,7 +866,7 @@ const TABS=[
  ['Data',[B('Test notification',()=>notify('CoreLink','This is a test notification'),'sec'),B('Export settings',exportSet,'sec'),B('Import settings',importSet,'sec'),B('Clear file history',async()=>{if(!confirm('Remove all saved files and transfer history from this device?'))return;await CLH.wipe();$('#trs').innerHTML='<div class="mut">No transfers yet. Received files appear here with a Save button.</div>';toast('File history cleared')},'sec'),B('Clear chat history',()=>{chat=[];outbox=[];saveChat();$('#msgs').innerHTML='';toast('Chat cleared')},'sec'),
   B('Reset appearance',()=>{RESET_KEYS.forEach(k=>S[k]=DEF[k]);IMG.bg=IMG.logo=null;idb.set('bg',null);idb.set('logo',null);changed('x');renderSet();toast('Appearance reset')},'sec'),
   B('Reload app / check for updates',async()=>{try{const r=await navigator.serviceWorker.getRegistration();r&&await r.update()}catch{}location.reload()},'sec'),
-  T('Signing out only leaves your room. Your chat and files stay on this device and come back when you sign in with the same name.'),B('Sign out',()=>{if(!confirm('Sign out of this device?'))return;['dl_role','dl_host','dl_id','dl_key','dl_paired','dl_user'].forEach(LS.del);try{peer&&peer.destroy()}catch{}location.reload()},'bad')]]
+  T('Signing out only leaves your room. Your chat and files stay on this device and come back when you sign in with the same email.'),B('Sign out',()=>{if(!confirm('Sign out of this device?'))return;RAW.del('cl_acct');try{peer&&peer.destroy()}catch{}location.reload()},'bad')]]
 ];
 let setTab=0;
 function hardReset(){try{peer&&peer.destroy()}catch{}peer=null;conn=null;pend=null;tries=0;denied=false;if(role==='host')startHost();else if(role==='guest'&&hostId)startGuest()}
@@ -910,8 +915,8 @@ $('#lgScan').onclick=startScan;
 $('#bPaste').onclick=()=>{const v=$('#paste').value,m=v.match(/join=([\w-]+)/),k=v.match(/[#&?]k=(\w+)/);if(m)pairWith(m[1],k&&k[1]);else toast('That is not a CoreLink pairing link')};
 $('#bCopy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(pairUrl()).then(()=>toast('Link copied'))};
 if(navigator.share){$('#bShareLink').classList.remove('hidden');$('#bShareLink').onclick=()=>navigator.share({title:'CoreLink',url:pairUrl()}).catch(()=>{})}
-$('#bQR').onclick=()=>{$('#bPairBack').classList.remove('hidden');show('pair')};
-$('#bPairBack').onclick=()=>show('app');
+$('#bQR').onclick=()=>show('pair');
+$('#bPairBack').onclick=()=>{RAW.del('cl_showqr');show('app')};
 $('#bSend').onclick=sendChat;
 $('#cin').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
 $('#sendTxt').addEventListener('keydown',e=>{if(e.key==='Enter')$('#bShare').click()});
@@ -933,6 +938,7 @@ Promise.all([idb.get('bg'),idb.get('logo')]).then(([b,l])=>{IMG.bg=b;IMG.logo=l;
 boot();
 </script>
 <script src="extras.js?v=11"></script>
+<script src="shelf.js?v=1"></script>
 <script src="ui.js?v=12"></script>
 </body>
 </html>

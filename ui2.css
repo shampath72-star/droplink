@@ -163,3 +163,12 @@ nav .sbstat i.dot{margin:0;padding:0;width:9px;height:9px;min-width:9px;border-r
 .m.me small,.m.me .tk,.m.me .tk.s{color:var(--onA);opacity:.75}
 #trs>.mut:only-child{text-align:center;padding:34px 16px;border:1px dashed var(--ln);border-radius:var(--rs);line-height:1.6}
 #bShare,#bSend{background:linear-gradient(160deg,var(--a1),color-mix(in srgb,var(--a1) 82%,#8a3d00))}
+
+/* v2.1: calmer, hand-finished look */
+#qr img{box-shadow:0 2px 0 rgba(0,0,0,.25),0 0 0 1px var(--ln)!important;border-radius:14px!important}
+.lgbox{border:1px solid var(--ln);border-radius:16px;padding:28px 26px;background:var(--s1)}
+.lgbox .appname{letter-spacing:-.02em;font-weight:700}
+#lgMode{display:flex;gap:6px;margin:2px 0 6px}#lgMode button{flex:1;font-size:13px;padding:8px}
+#lgMode button.on{background:var(--a1);color:var(--lfg,#1a1712);border-color:transparent}
+.lgwrap .wave{animation-duration:14s!important;opacity:.35}
+button.big{border-radius:12px;letter-spacing:.01em}
