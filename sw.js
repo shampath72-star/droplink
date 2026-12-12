@@ -1,4 +1,4 @@
-const C = 'corelink-v2-r4';
+const C = 'corelink-v2-r5';
 const ASSETS = ['./', './index.html', './extras.js', './shelf.js', './ui.css', './ui2.css', './ui.js', './manifest.json', './icon-192.png', './icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js',
   'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',

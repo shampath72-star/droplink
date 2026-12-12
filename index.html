@@ -294,14 +294,18 @@ const SESS={db(){return new Promise((res,rej)=>{try{const r=indexedDB.open('cl_s
  async set(v){try{const d=await this.db();await new Promise(r=>{const t=d.transaction('s','readwrite');t.objectStore('s').put(v,'sess');t.oncomplete=t.onerror=t.onabort=()=>r()})}catch{}},
  async del(){try{const d=await this.db();await new Promise(r=>{const t=d.transaction('s','readwrite');t.objectStore('s').delete('sess');t.oncomplete=t.onerror=t.onabort=()=>r()})}catch{}}};
 const SKEYS=['dl_user','dl_role','dl_host','dl_id','dl_key','dl_paired'];
-function snap(acct){const k={};SKEYS.forEach(x=>k[x]=RAW.get('a'+acct+'_'+x));return{acct,user:RAW.get('dl_lastuser'),keys:k}}
+function snap(acct){const k={};SKEYS.forEach(x=>k[x]=RAW.get(x));return{acct,user:RAW.get('dl_lastuser'),keys:k}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
 (function(){let tried;try{tried=sessionStorage.getItem('cl_rst')}catch{}
- if(RAW.get('cl_acct')||tried)return;try{sessionStorage.setItem('cl_rst','1')}catch{}
- SESS.get().then(v=>{if(v&&v.acct){Object.entries(v.keys||{}).forEach(([k,x])=>x!=null&&RAW.set('a'+v.acct+'_'+k,x));RAW.set('cl_acct',v.acct);if(v.user)RAW.set('dl_lastuser',v.user);location.reload()}})})();
-const ACCT=RAW.get('cl_acct')||'',PER=['dl_role','dl_host','dl_id','dl_key','dl_paired','dl_last','dl_seen','dl_chat','dl_user'];
-const pk=k=>PER.includes(k)||k.startsWith('dl_chat_')?(ACCT?'a'+ACCT+'_'+k:'x_'+k):k;
-const LS={get:k=>RAW.get(pk(k)),set:(k,v)=>RAW.set(pk(k),v),del:k=>RAW.del(pk(k))};
+ if(RAW.get('dl_user')||tried)return;try{sessionStorage.setItem('cl_rst','1')}catch{}
+ SESS.get().then(v=>{if(v&&v.acct){Object.entries(v.keys||{}).forEach(([k,x])=>x!=null&&RAW.set(k,x));RAW.set('cl_cur',v.acct);if(v.user)RAW.set('dl_lastuser',v.user);location.reload()}})})();
+const ACCT=RAW.get('cl_cur')||'',PER=['dl_role','dl_host','dl_id','dl_key','dl_paired','dl_last','dl_seen','dl_chat','dl_user'];
+const LS=RAW; // plain keys, same as DropLink. Only ONE account's data lives in them at a time; others are stashed.
+function switchAcct(a){const cur=RAW.get('cl_cur')||'';if(cur===a)return;
+  if(cur){const o={};PER.forEach(k=>{const v=RAW.get(k);if(v!=null)o[k]=v});RAW.set('cl_stash_'+cur,JSON.stringify(o))}
+  PER.forEach(k=>RAW.del(k));
+  try{const o=JSON.parse(RAW.get('cl_stash_'+a)||'null');if(o)Object.entries(o).forEach(([k,v])=>RAW.set(k,v))}catch{}
+  RAW.set('cl_cur',a)}
 const rid=n=>Array.from(crypto.getRandomValues(new Uint8Array(n||14)),b=>(b%36).toString(36)).join('');
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const T0=Date.now();
@@ -309,7 +313,7 @@ const T0=Date.now();
 // ---------- state ----------
 let role=LS.get('dl_role'),hostId=LS.get('dl_host'),key=LS.get('dl_key'),peer,conn,pend,retryT,tries=0,lastRx=0,lastSeen=LS.get('dl_seen'),
  outbox=[],otherPid,hostFails=0,unread=0,curCall,peerName='',rtt=null,denied=false,linkKind='',presT=null,ringOut=false,chat=[],geoErr='';
-const OWNER=()=>ACCT||'_',BOOT_OWNER=OWNER(),CHATK=()=>'dl_chat_'+OWNER();
+const OWNER=()=>ACCT||'_',BOOT_OWNER=OWNER(),CHATK=()=>'dl_chat';
 try{chat=JSON.parse(LS.get(CHATK())||'[]')}catch{}
 
 // ---------- settings ----------
@@ -450,7 +454,7 @@ function ice(){
 }
 function boot(){
   const h=location.hash,m=h.match(/join=([\w-]+)/),k=h.match(/[#&]k=(\w+)/);
-  if(m){const A='qr'+m[1].slice(-10),P='a'+A+'_';RAW.set(P+'dl_role','guest');RAW.set(P+'dl_host',m[1]);RAW.set(P+'dl_user','(linked by QR)');if(k)RAW.set(P+'dl_key',k[1]);else RAW.del(P+'dl_key');RAW.del(P+'dl_paired');RAW.set('cl_acct',A);history.replaceState(null,'',location.pathname);if(ACCT!==A){SESS.set(snap(A)).then(()=>location.reload());return}role='guest';hostId=m[1];key=k?k[1]:null}
+  if(m){const A='qr'+m[1].slice(-10);switchAcct(A);LS.set('dl_role','guest');LS.set('dl_host',m[1]);LS.set('dl_user','(linked by QR)');if(k)LS.set('dl_key',k[1]);else LS.del('dl_key');LS.del('dl_paired');history.replaceState(null,'',location.pathname);if(ACCT!==A){SESS.set(snap(A)).then(()=>location.reload());return}role='guest';hostId=m[1];key=k?k[1]:null}
   try{const l=JSON.parse(LS.get('dl_last')||'null');if(l){peerName=l.name||'';renderStatus(l,1)}}catch{}
   histRestore();
   chat.forEach(r=>{const el=addMsg(r);if(r.q){el.classList.add('q');outbox.push({rec:r,el})}});
@@ -490,10 +494,9 @@ async function doLogin(e){
     if(rec){ if(JSON.parse(rec).ver!==r.ver)return bad('Wrong password for this email.'); }
     else if(lgRole==='host'&&lgMode==='in')return bad('No account for this email on this PC yet. Tap “Make one”.');
     else if(lgRole==='host')RAW.set('cl_acc_'+r.acct,JSON.stringify({ver:r.ver,made:Date.now()}));
-    RAW.set('dl_lastuser',u);RAW.set('cl_acct',r.acct);
-    const P='a'+r.acct+'_';RAW.set(P+'dl_user',u);RAW.set(P+'dl_key',r.key);RAW.set(P+'dl_role',lgRole);
-    RAW.del(P+'dl_paired');
-    if(lgRole==='host')RAW.set(P+'dl_id',r.id);else RAW.set(P+'dl_host',r.id);
+    RAW.set('dl_lastuser',u);switchAcct(r.acct);
+    LS.set('dl_user',u);LS.set('dl_key',r.key);LS.set('dl_role',lgRole);LS.del('dl_paired');
+    if(lgRole==='host')LS.set('dl_id',r.id);else LS.set('dl_host',r.id);
     RAW.set('cl_showqr','1');await SESS.set(snap(r.acct));location.reload();return;
   }catch{bad('Could not sign in. Try again.')}
 }
@@ -506,7 +509,7 @@ async function doLogin(e){
   if(!/^https:|^http:\/\/(localhost|127\.)/.test(location.protocol+'//'+location.hostname))w.push('This page is not on https, so sign-in and saving cannot work properly.');
   if(navigator.standalone===true)w.push('On iPhone the Home Screen app keeps its own storage, separate from Safari. Sign in once inside this app.');
   const f=document.querySelector('#lgForm'),n=document.createElement('p');n.className='fine';n.id='lgWarn';
-  n.innerHTML=w.map(t=>'⚠ '+esc(t)).join('<br>')+(w.length?'<br>':'')+'<span style="opacity:.6">Opened at '+esc(location.origin)+'. If this address changes between visits, the app starts fresh each time.</span>';
+  n.innerHTML=w.map(t=>'⚠ '+esc(t)).join('<br>')+(w.length?'<br>':'')+'<span style="opacity:.6">Saved session: '+(RAW.get('dl_user')?'found':'none')+'. Opened at '+esc(location.origin)+'. If this address changes between visits, the app starts fresh each time.</span>';
   f&&f.appendChild(n);
 })();
 $('#lgForm').addEventListener('submit',doLogin);
@@ -889,7 +892,7 @@ const TABS=[
  ['Data',[B('Test notification',()=>notify('CoreLink','This is a test notification'),'sec'),B('Export settings',exportSet,'sec'),B('Import settings',importSet,'sec'),B('Clear file history',async()=>{if(!confirm('Remove all saved files and transfer history from this device?'))return;await CLH.wipe();$('#trs').innerHTML='<div class="mut">No transfers yet. Received files appear here with a Save button.</div>';toast('File history cleared')},'sec'),B('Clear chat history',()=>{chat=[];outbox=[];saveChat();$('#msgs').innerHTML='';toast('Chat cleared')},'sec'),
   B('Reset appearance',()=>{RESET_KEYS.forEach(k=>S[k]=DEF[k]);IMG.bg=IMG.logo=null;idb.set('bg',null);idb.set('logo',null);changed('x');renderSet();toast('Appearance reset')},'sec'),
   B('Reload app / check for updates',async()=>{try{const r=await navigator.serviceWorker.getRegistration();r&&await r.update()}catch{}location.reload()},'sec'),
-  T('Signing out only leaves your room. Your chat and files stay on this device and come back when you sign in with the same email.'),B('Sign out',()=>{if(!confirm('Sign out of this device?'))return;RAW.del('cl_acct');try{peer&&peer.destroy()}catch{}SESS.del().then(()=>location.reload())},'bad')]]
+  T('Signing out only leaves your room. Your chat and files stay on this device and come back when you sign in with the same email.'),B('Sign out',()=>{if(!confirm('Sign out of this device?'))return;switchAcct('');try{peer&&peer.destroy()}catch{}SESS.del().then(()=>location.reload())},'bad')]]
 ];
 let setTab=0;
 function hardReset(){try{peer&&peer.destroy()}catch{}peer=null;conn=null;pend=null;tries=0;denied=false;if(role==='host')startHost();else if(role==='guest'&&hostId)startGuest()}
